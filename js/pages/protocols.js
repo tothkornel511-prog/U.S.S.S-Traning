@@ -1,6 +1,6 @@
-import { getProtocols, getProtocol, getPersonnel, createProtocol, moduleByCode, allModulesFlat } from "../store.js?v=87";
-import { hasRole, actorLabel } from "../auth.js?v=20";
-import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal } from "../utils.js?v=31";
+import { getProtocols, getProtocol, getPersonnel, createProtocol, moduleByCode, allModulesFlat } from "../store.js?v=88";
+import { hasRole, actorLabel } from "../auth.js?v=24";
+import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal } from "../utils.js?v=32";
 import { navigate } from "../router.js?v=20";
 
 export function renderProtocolsList(container) {

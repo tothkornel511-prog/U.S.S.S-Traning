@@ -7,9 +7,9 @@ import {
   createOperationRecord,
   updateOperationRecord,
   archiveOperationRecord,
-} from "../store.js?v=87";
-import { actorLabel, hasRole } from "../auth.js?v=20";
-import { esc, fmtDate, toast, openModal, closeModal, applyBranding } from "../utils.js?v=31";
+} from "../store.js?v=88";
+import { actorLabel, hasRole } from "../auth.js?v=24";
+import { esc, fmtDate, toast, openModal, closeModal, applyBranding } from "../utils.js?v=32";
 import { navigate } from "../router.js?v=20";
 
 const STATUS = ["OPEN", "IN REVIEW", "APPROVED", "REJECTED", "COMPLETED"];

@@ -1,9 +1,10 @@
 import {
   login, finalizeLogin, hasSuperAdminPin, setSuperAdminPin, verifySuperAdminPin,
   SUPER_ADMIN_ID, setSuperAdminCode, clearSuperAdminCode, clearSuperAdminPin,
-} from "../auth.js?v=23";
-import { getPerson } from "../store.js?v=87";
-import { esc, sealMark, applyBranding } from "../utils.js?v=31";
+  liveMode, livePin, activateLive,
+} from "../auth.js?v=24";
+import { getPerson } from "../store.js?v=88";
+import { esc, sealMark, applyBranding } from "../utils.js?v=32";
 
 export function renderLogin(root, onSuccess) {
   root.innerHTML = `
@@ -29,7 +30,7 @@ export function renderLogin(root, onSuccess) {
         <div class="login-demo">
           Hozzáférés kizárólag a rendszergazda által kiadott azonosítóval és kóddal lehetséges.
         </div>
-        ${hasSuperAdminPin() ? `<a href="#" id="forgot-super-admin" class="text-low small" style="display:block; text-align:center; margin-top:14px;">Elfelejtetted a Super Admin (${esc(SUPER_ADMIN_ID)}) kódját vagy PIN-jét?</a>` : ""}
+        ${hasSuperAdminPin() && !liveMode() ? `<a href="#" id="forgot-super-admin" class="text-low small" style="display:block; text-align:center; margin-top:14px;">Elfelejtetted a Super Admin (${esc(SUPER_ADMIN_ID)}) kódját vagy PIN-jét?</a>` : ""}
       </div>
     </div>
   `;
@@ -76,10 +77,11 @@ function renderActivationStep(root, onSuccess) {
         <div class="login-title">U.S.S.S.</div>
         <div class="login-sub">Super Admin fiók első aktiválása</div>
         <div id="activate-error"></div>
-        <p class="text-mid small mb-2">Ez a fiók (${esc(SUPER_ADMIN_ID)}) ezen a böngészőn még nincs aktiválva. Állíts be egy csak általad ismert belépési kódot és PIN kódot — ezentúl kizárólag ezek fognak működni, a korábbi belépési kód többé nem érvényes.</p>
+        <p class="text-mid small mb-2">Ez a fiók (${esc(SUPER_ADMIN_ID)}) ${liveMode() ? "a közös szerveren" : "ezen a böngészőn"} még nincs aktiválva. Állíts be egy csak általad ismert belépési kódot és PIN kódot — ezentúl kizárólag ezek fognak működni, a korábbi belépési kód többé nem érvényes.</p>
         <p class="text-mid small mb-2" style="color:var(--orange, #d98b3f)">Ha ezt nem te kezdeményezted most, valaki más próbálja aktiválni a fiókodat — zárd be az oldalt, és ne add meg itt semmilyen adatot.</p>
         <form id="activate-form" autocomplete="off">
-          <div class="field"><label>Új belépési kód</label><input type="text" id="act-code" name="usss-new-code" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" required minlength="4" autofocus /></div>
+          ${liveMode() ? `<div class="field"><label>Aktiváló kód (a Cloudflare-ben beállított SETUP_CODE)</label><input type="password" id="act-setup" name="usss-setup" autocomplete="new-password" data-lpignore="true" required /></div>` : ""}
+          <div class="field"><label>Új belépési kód${liveMode() ? " (min. 6 karakter)" : ""}</label><input type="text" id="act-code" name="usss-new-code" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" required minlength="4" autofocus /></div>
           <div class="field"><label>Belépési kód megerősítése</label><input type="text" id="act-code-confirm" name="usss-new-code-confirm" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" required minlength="4" /></div>
           <div class="field"><label>Új PIN kód (min. 4 karakter)</label><input type="password" id="act-pin" name="usss-new-pin" autocomplete="new-password" data-lpignore="true" required minlength="4" /></div>
           <div class="field"><label>PIN megerősítése</label><input type="password" id="act-pin-confirm" name="usss-new-pin-confirm" autocomplete="new-password" data-lpignore="true" required minlength="4" /></div>
@@ -124,6 +126,12 @@ function renderActivationStep(root, onSuccess) {
       errBox.innerHTML = `<div class="login-error">⚠ A két PIN nem egyezik.</div>`;
       return;
     }
+    if (liveMode()) {
+      const r = await activateLive(document.getElementById("act-setup").value, code, pin);
+      if (!r.ok) { errBox.innerHTML = `<div class="login-error">⚠ ${esc(r.error)}</div>`; return; }
+      onSuccess();
+      return;
+    }
     await setSuperAdminCode(code);
     await setSuperAdminPin(pin);
     const person = getPerson(SUPER_ADMIN_ID);
@@ -139,7 +147,7 @@ function renderActivationStep(root, onSuccess) {
 }
 
 function renderPinStep(root, session, onSuccess) {
-  const isNewPin = !hasSuperAdminPin();
+  const isNewPin = !liveMode() && !hasSuperAdminPin();
   root.innerHTML = `
     <div class="global-classification"><span>U.S.S.S. // RESTRICTED SYSTEM — AUTHORIZED PERSONNEL ONLY</span></div>
     <div class="login-screen">
@@ -159,7 +167,7 @@ function renderPinStep(root, session, onSuccess) {
           <button type="submit" class="btn btn-gold btn-block">${isNewPin ? "PIN beállítása és belépés" : "Belépés"}</button>
         </form>
         <div class="login-demo">
-          A PIN csak ebben a böngészőben van eltárolva (kódolt formában), és nem helyettesíti a valódi szerveroldali hitelesítést.
+          ${liveMode() ? "A PIN-t a szerver ellenőrzi." : "A PIN csak ebben a böngészőben van eltárolva (kódolt formában), és nem helyettesíti a valódi szerveroldali hitelesítést."}
         </div>
       </div>
     </div>
@@ -178,6 +186,12 @@ function renderPinStep(root, session, onSuccess) {
       }
       await setSuperAdminPin(pin);
       finalizeLogin(session);
+      onSuccess();
+      return;
+    }
+    if (liveMode()) {
+      const r = await livePin(session, pin);
+      if (!r.ok) { errBox.innerHTML = `<div class="login-error">⚠ ${esc(r.error)}</div>`; return; }
       onSuccess();
       return;
     }

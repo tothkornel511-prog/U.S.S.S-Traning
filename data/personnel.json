@@ -2,465 +2,1467 @@
   {
     "usssId": "USSS-004",
     "name": "Tyron Wolf",
-    "position": "President",
+    "position": "Elnök",
     "level": "0",
-    "status": "Újonc",
+    "status": "Aktív",
     "photo": "",
-    "probationStart": "2026-08-17",
+    "joinDate": "2025-02-19",
+    "tags": [
+      "ADM"
+    ],
+    "awards": [
+      "Alapítói Érdemérem",
+      "Sebesülési Érem",
+      "Fél Éves Jubileumi Érdemérem",
+      "Technikai Kiválóságért",
+      "Kibervédelmi Érdemjel",
+      "Terrorelhárító Érdemjel",
+      "Hírszerzői Érdemérem",
+      "Nemzetbiztonsági Érdemjel",
+      "Titkos Műveleti Szalag",
+      "Taktikai Kiválóságért",
+      "Nyomozói Kiválóságért",
+      "Veterán Szolgálati Jel",
+      "Hűség Érdemrend",
+      "Tengeri Műveleti Érem",
+      "Légi Műveleti Jelvény",
+      "Hadjárat Érdemérem",
+      "Egyéves Jubileumi Érdemérem",
+      "Másfél Éves Jubileumi Érdemérem",
+      "Weazel News Média Érdem",
+      "Kollektíva Elismerése Érem"
+    ],
+    "probationStart": "",
     "probationLifted": false,
     "notes": "",
     "modules": {
       "0": {
-        "theory": 92,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 92,
-            "result": "pass",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "ADM": {
+        "theory": 70,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "A": {
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
       }
     },
     "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
+    "createdAt": "2025-02-19T12:00:00.000Z"
   },
   {
-    "usssId": "USSS-80",
-    "name": "Oliver Smith",
-    "position": "Secretary of Development",
+    "usssId": "USSS-126",
+    "name": "Edward Harisson",
+    "position": "Alelnök",
     "level": "0",
-    "status": "Újonc",
+    "status": "Aktív",
     "photo": "",
-    "probationStart": "2026-08-17",
-    "probationLifted": false,
-    "notes": "",
-    "modules": {
-      "0": {
-        "theory": 88,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 88,
-            "result": "pass",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
-      }
-    },
-    "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
-  },
-  {
-    "usssId": "USSS-91",
-    "name": "Titus Long",
-    "position": "U.S.S.S Agent",
-    "level": "0",
-    "status": "Újonc",
-    "photo": "",
-    "probationStart": "2026-08-17",
-    "probationLifted": false,
-    "notes": "",
-    "modules": {
-      "0": {
-        "theory": 76,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 76,
-            "result": "fail",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
-      }
-    },
-    "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
-  },
-  {
-    "usssId": "USSS-121",
-    "name": "Alexander Freamen",
-    "position": "U.S.S.S Agent",
-    "level": "0",
-    "status": "Újonc",
-    "photo": "",
-    "probationStart": "2026-08-17",
+    "joinDate": "2026-08-26",
+    "tags": [
+      "ADM"
+    ],
+    "awards": [],
+    "probationStart": "",
     "probationLifted": false,
     "notes": "",
     "modules": {
       "0": {
         "theory": 95,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 95,
-            "result": "pass",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
-      }
-    },
-    "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
-  },
-  {
-    "usssId": "USSS-112",
-    "name": "Brian Sorrento",
-    "position": "U.S.S.S Agent",
-    "level": "0",
-    "status": "Újonc",
-    "photo": "",
-    "probationStart": "2026-08-17",
-    "probationLifted": false,
-    "notes": "",
-    "modules": {
-      "0": {
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "ADM": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "LSNTA": {
         "theory": 65,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 65,
-            "result": "fail",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
       }
     },
     "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
+    "createdAt": "2026-08-26T12:00:00.000Z"
   },
   {
-    "usssId": "USSS-119",
-    "name": "Dr. Rick Deckard",
-    "position": "U.S.S.S Agent",
-    "level": "0",
-    "status": "Újonc",
+    "usssId": "USSS-131",
+    "name": "Dr. Harry Sterling",
+    "position": "Kabinetfőnök",
+    "level": "I",
+    "status": "Aktív",
     "photo": "",
-    "probationStart": "2026-08-17",
-    "probationLifted": false,
-    "notes": "",
-    "modules": {
-      "0": {
-        "theory": 84,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 84,
-            "result": "pass",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
-      }
-    },
-    "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
-  },
-  {
-    "usssId": "USSS-111",
-    "name": "Harvey Ross",
-    "position": "U.S.S.S Agent",
-    "level": "0",
-    "status": "Újonc",
-    "photo": "",
-    "probationStart": "2026-08-17",
-    "probationLifted": false,
-    "notes": "",
-    "modules": {
-      "0": {
-        "theory": 72,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 72,
-            "result": "fail",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
-      }
-    },
-    "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
-  },
-  {
-    "usssId": "USSS-124",
-    "name": "Jensen Walker",
-    "position": "U.S.S.S Agent",
-    "level": "0",
-    "status": "Újonc",
-    "photo": "",
-    "probationStart": "2026-08-17",
-    "probationLifted": false,
-    "notes": "",
-    "modules": {
-      "0": {
-        "theory": 87,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 87,
-            "result": "pass",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
-      }
-    },
-    "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
-  },
-  {
-    "usssId": "USSS-107",
-    "name": "Matthew Willams",
-    "position": "U.S.S.S Agent",
-    "level": "0",
-    "status": "Újonc",
-    "photo": "",
-    "probationStart": "2026-08-17",
+    "joinDate": "2026-08-30",
+    "tags": [
+      "ADM",
+      "LSNTA"
+    ],
+    "awards": [
+      "KADÉT Szint Teljesítési Érdemérem",
+      "Kiválósági Érdemérem"
+    ],
+    "probationStart": "",
     "probationLifted": false,
     "notes": "",
     "modules": {
       "0": {
         "theory": 90,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 90,
-            "result": "pass",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "ADM": {
+        "theory": 45,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "LSNTA": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "A": {
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "G1": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "K": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "L": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "R": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
       }
     },
     "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
-  },
-  {
-    "usssId": "USSS-106",
-    "name": "Michel Smith",
-    "position": "U.S.S.S Agent",
-    "level": "0",
-    "status": "Újonc",
-    "photo": "",
-    "probationStart": "2026-08-17",
-    "probationLifted": false,
-    "notes": "",
-    "modules": {
-      "0": {
-        "theory": 55,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 55,
-            "result": "fail",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
-      }
-    },
-    "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
-  },
-  {
-    "usssId": "USSS-123",
-    "name": "Valentino Rossi",
-    "position": "U.S.S.S Agent",
-    "level": "0",
-    "status": "Újonc",
-    "photo": "",
-    "probationStart": "2026-08-17",
-    "probationLifted": false,
-    "notes": "",
-    "modules": {
-      "0": {
-        "theory": 93,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 93,
-            "result": "pass",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
-      }
-    },
-    "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
-  },
-  {
-    "usssId": "USSS-50",
-    "name": "Henry Hudson",
-    "position": "Lawyer",
-    "level": "0",
-    "status": "Újonc",
-    "photo": "",
-    "probationStart": "2026-08-17",
-    "probationLifted": false,
-    "notes": "",
-    "modules": {
-      "0": {
-        "theory": 89,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 89,
-            "result": "pass",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
-      }
-    },
-    "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
-  },
-  {
-    "usssId": "USSS-98",
-    "name": "Christoph Norbert Kleinemann",
-    "position": "Secretary of Homeland Security",
-    "level": "0",
-    "status": "Újonc",
-    "photo": "",
-    "probationStart": "2026-08-17",
-    "probationLifted": false,
-    "notes": "",
-    "modules": {
-      "0": {
-        "theory": 96,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 96,
-            "result": "pass",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
-      }
-    },
-    "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
+    "createdAt": "2026-08-30T12:00:00.000Z"
   },
   {
     "usssId": "USSS-118",
     "name": "Dominic Hayes",
-    "position": "Oktatásvezető",
-    "level": "0",
-    "status": "Újonc",
+    "position": "State Special Operations / Secretary of Homeland Security",
+    "level": "I",
+    "status": "Aktív",
     "photo": "",
-    "probationStart": "2026-08-17",
+    "joinDate": "2026-07-29",
+    "tags": [
+      "ADM",
+      "LSNTA"
+    ],
+    "awards": [
+      "Sebesülési Érem",
+      "Oktatási Kiválóság Érdemjel",
+      "KADÉT Szint Teljesítési Érdemérem",
+      "Kiváló Szolgálati Érdemérem",
+      "Hűség Érdemrend",
+      "Kollektíva Elismerése Érem"
+    ],
+    "probationStart": "",
     "probationLifted": false,
     "notes": "",
     "modules": {
       "0": {
         "theory": 90,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 90,
-            "result": "pass",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "ADM": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "LSNTA": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "A": {
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "G1": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "K": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "L": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "R": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD1": {
+        "theory": 100,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD2": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD3": {
+        "theory": 100,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
       }
     },
     "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
+    "createdAt": "2026-07-29T12:00:00.000Z"
   },
   {
     "usssId": "USSS-96",
     "name": "Dr. Hajas Ricsi",
-    "position": "U.S.S.S Director",
+    "position": "Egészségügyi miniszter",
     "level": "0",
-    "status": "Újonc",
+    "status": "Aktív",
     "photo": "",
-    "probationStart": "2026-08-17",
+    "joinDate": "2026-04-16",
+    "tags": [
+      "LSNTA"
+    ],
+    "awards": [
+      "Egészségügyi Szolgálatért",
+      "Fél Éves Jubileumi Érdemérem",
+      "Hűség Érdemrend",
+      "Kollektíva Elismerése Érem"
+    ],
+    "probationStart": "",
     "probationLifted": false,
     "notes": "",
     "modules": {
       "0": {
-        "theory": 82,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 82,
-            "result": "pass",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 4,
+        "history": []
+      },
+      "ADM": {
+        "theory": 50,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 12,
+        "history": []
+      },
+      "LSNTA": {
+        "theory": 50,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 4,
+        "history": []
+      },
+      "A": {
+        "theory": 75,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
       }
     },
     "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
+    "createdAt": "2026-04-16T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-127",
+    "name": "Hank Reynolds",
+    "position": "Kampánymenedzser",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-08-26",
+    "tags": [
+      "ADM"
+    ],
+    "awards": [
+      "Kommunikációs Szalag"
+    ],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {
+      "0": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "ADM": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD1": {
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD2": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      }
+    },
+    "levelUpEligible": false,
+    "createdAt": "2026-08-26T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-106",
+    "name": "Michel Smith",
+    "position": "Kommunikációs miniszter",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-06-27",
+    "tags": [
+      "ADM",
+      "LSNTA"
+    ],
+    "awards": [
+      "Különleges Műveleti Érem",
+      "Oktatási Kiválóság Érdemjel"
+    ],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {
+      "0": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 3,
+        "history": []
+      },
+      "ADM": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "LSNTA": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "A": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "G1": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 4,
+        "history": []
+      },
+      "K": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "L": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "R": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD1": {
+        "theory": 60,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      }
+    },
+    "levelUpEligible": false,
+    "createdAt": "2026-06-27T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-119",
+    "name": "Dr. Rick Deckard",
+    "position": "Egészségügyi államtitkár",
+    "level": "I",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-08-05",
+    "tags": [
+      "ADM",
+      "LSNTA"
+    ],
+    "awards": [
+      "Egészségügyi Szolgálatért",
+      "Oktatási Kiválóság Érdemjel",
+      "Kiemelkedő Orvoslási Szolgálati Érdemérem",
+      "KADÉT Szint Teljesítési Érdemérem"
+    ],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {
+      "0": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "ADM": {
+        "theory": 70,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "LSNTA": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "A": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "G1": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "K": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "L": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "R": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD1": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD2": {
+        "theory": 100,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD3": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      }
+    },
+    "levelUpEligible": false,
+    "createdAt": "2026-08-05T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-80",
+    "name": "Oliver Smith",
+    "position": "LSNTA vezetője",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-02-10",
+    "tags": [
+      "ADM",
+      "LSNTA"
+    ],
+    "awards": [
+      "Fél Éves Jubileumi Érdemérem",
+      "LSNTA Együttműködési Érem",
+      "Hűség Érdemrend",
+      "Kollektíva Elismerése Érem"
+    ],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {
+      "0": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "ADM": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "LSNTA": {
+        "theory": 100,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "A": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "G1": {
+        "theory": 65,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "K": {
+        "theory": 50,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD1": {
+        "theory": 55,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      }
+    },
+    "levelUpEligible": false,
+    "createdAt": "2026-02-10T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-123",
+    "name": "Valentino Rossi",
+    "position": "Műveleti parancsnok",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-08-10",
+    "tags": [
+      "ADM",
+      "LSNTA"
+    ],
+    "awards": [
+      "Oktatási Kiválóság Érdemjel"
+    ],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {
+      "0": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "ADM": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "LSNTA": {
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "A": {
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "G1": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "K": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "L": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "R": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD1": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD2": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD3": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      }
+    },
+    "levelUpEligible": false,
+    "createdAt": "2026-08-10T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-136",
+    "name": "Jobb Hunor",
+    "position": "Műveleti parancsnok",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-09-28",
+    "tags": [
+      "ADM",
+      "LSNTA"
+    ],
+    "awards": [],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {
+      "0": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "ADM": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 3,
+        "history": []
+      },
+      "LSNTA": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 3,
+        "history": []
+      },
+      "A": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "G1": {
+        "theory": 100,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "K": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "L": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 3,
+        "history": []
+      },
+      "R": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "GSD1": {
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD2": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "GSD3": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      }
+    },
+    "levelUpEligible": false,
+    "createdAt": "2026-09-28T12:00:00.000Z"
   },
   {
     "usssId": "USSS-109",
     "name": "Dr. Lakatos László",
-    "position": "Secretary of Health",
+    "position": "Ügynök",
     "level": "0",
-    "status": "Újonc",
+    "status": "Aktív",
     "photo": "",
-    "probationStart": "2026-08-17",
+    "joinDate": "2026-06-28",
+    "tags": [
+      "ADM",
+      "LSNTA"
+    ],
+    "awards": [
+      "Különleges Műveleti Érem",
+      "Egészségügyi Szolgálatért"
+    ],
+    "probationStart": "",
     "probationLifted": false,
     "notes": "",
     "modules": {
       "0": {
-        "theory": 79,
-        "history": [
-          {
-            "date": "2026-08-17T10:00:00.000Z",
-            "type": "theory",
-            "theory": 79,
-            "result": "fail",
-            "examiner": "A rendszer"
-          }
-        ],
-        "theoryDate": "2026-08-17",
-        "examiner": "A rendszer"
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "ADM": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 8,
+        "history": []
+      },
+      "LSNTA": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 4,
+        "history": []
+      },
+      "A": {
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 3,
+        "history": []
+      },
+      "G1": {
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "K": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "L": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "R": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "GSD1": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD2": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "GSD3": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 3,
+        "history": []
       }
     },
     "levelUpEligible": false,
-    "createdAt": "2026-12-20T18:21:25.835Z"
+    "createdAt": "2026-06-28T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-121",
+    "name": "Alexander Freamen",
+    "position": "Ügynök",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-08-05",
+    "tags": [
+      "ADM",
+      "LSNTA"
+    ],
+    "awards": [],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {
+      "0": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "ADM": {
+        "theory": 100,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "LSNTA": {
+        "theory": 100,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "L": {
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      }
+    },
+    "levelUpEligible": false,
+    "createdAt": "2026-08-05T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-135",
+    "name": "Sebastian White",
+    "position": "Ügynök",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-09-20",
+    "tags": [],
+    "awards": [],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {},
+    "levelUpEligible": false,
+    "createdAt": "2026-09-20T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-144",
+    "name": "Kovacs Laszló",
+    "position": "Ügynök",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-10-17",
+    "tags": [],
+    "awards": [],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {
+      "0": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "A": {
+        "theory": 100,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      }
+    },
+    "levelUpEligible": false,
+    "createdAt": "2026-10-17T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-137",
+    "name": "Daemon Targaryen",
+    "position": "Ügynök",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-10-04",
+    "tags": [],
+    "awards": [],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {},
+    "levelUpEligible": false,
+    "createdAt": "2026-10-04T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-145",
+    "name": "Cartel Logan",
+    "position": "Ügynök",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-10-17",
+    "tags": [
+      "ADM",
+      "LSNTA"
+    ],
+    "awards": [
+      "Oktatási Kiválóság Érdemjel"
+    ],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {
+      "0": {
+        "theory": 100,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "ADM": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "LSNTA": {
+        "theory": 100,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "A": {
+        "theory": 85,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "G1": {
+        "theory": 100,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "K": {
+        "theory": 100,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "L": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "R": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "GSD1": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "GSD2": {
+        "theory": 100,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      }
+    },
+    "levelUpEligible": false,
+    "createdAt": "2026-10-17T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-148",
+    "name": "Nicolai Romano",
+    "position": "Ügynök",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-10-29",
+    "tags": [
+      "ADM",
+      "LSNTA"
+    ],
+    "awards": [],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {
+      "0": {
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "ADM": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "LSNTA": {
+        "theory": 95,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "A": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "G1": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 2,
+        "history": []
+      },
+      "K": {
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "L": {
+        "theory": 100,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "R": {
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      }
+    },
+    "levelUpEligible": false,
+    "createdAt": "2026-10-29T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-150",
+    "name": "Lamar Brooks",
+    "position": "Ügynök",
+    "level": "0",
+    "status": "Újonc",
+    "photo": "",
+    "joinDate": "2026-10-31",
+    "tags": [],
+    "awards": [],
+    "probationStart": "2026-10-31",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {
+      "0": {
+        "theory": 100,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 3,
+        "history": []
+      },
+      "ADM": {
+        "theory": 65,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "A": {
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      },
+      "G1": {
+        "theory": 65,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      }
+    },
+    "levelUpEligible": false,
+    "createdAt": "2026-10-31T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-149",
+    "name": "Haringthon John",
+    "position": "Ügynök",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-10-30",
+    "tags": [],
+    "awards": [],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {},
+    "levelUpEligible": false,
+    "createdAt": "2026-10-30T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-152",
+    "name": "Horváth Pista",
+    "position": "Ügynök",
+    "level": "0",
+    "status": "Újonc",
+    "photo": "",
+    "joinDate": "2026-11-21",
+    "tags": [],
+    "awards": [],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {},
+    "levelUpEligible": false,
+    "createdAt": "2026-11-21T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-153",
+    "name": "Tyler Richard Bennett",
+    "position": "Ügynök",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-11-21",
+    "tags": [],
+    "awards": [],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {},
+    "levelUpEligible": false,
+    "createdAt": "2026-11-21T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-155",
+    "name": "István Földi",
+    "position": "Ügynök",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-11-22",
+    "tags": [],
+    "awards": [],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {},
+    "levelUpEligible": false,
+    "createdAt": "2026-11-22T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-156",
+    "name": "Noris Agasit",
+    "position": "Ügynök",
+    "level": "0",
+    "status": "Újonc",
+    "photo": "",
+    "joinDate": "2026-12-13",
+    "tags": [],
+    "awards": [],
+    "probationStart": "2026-12-13",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {},
+    "levelUpEligible": false,
+    "createdAt": "2026-12-13T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-129",
+    "name": "David Angel",
+    "position": "Karbantartó",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-08-29",
+    "tags": [],
+    "awards": [
+      "Elnöki Elismerés"
+    ],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {},
+    "levelUpEligible": false,
+    "createdAt": "2026-08-29T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-132",
+    "name": "Hunter Maeve O’Neill",
+    "position": "Személyi edző",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-08-30",
+    "tags": [],
+    "awards": [],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {},
+    "levelUpEligible": false,
+    "createdAt": "2026-08-30T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-130",
+    "name": "Dante",
+    "position": "Terepügynök",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-08-29",
+    "tags": [],
+    "awards": [
+      "Sebesülési Érem"
+    ],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {},
+    "levelUpEligible": false,
+    "createdAt": "2026-08-29T12:00:00.000Z"
+  },
+  {
+    "usssId": "USSS-91",
+    "name": "Titus Long",
+    "position": "Nyomdai előkészítő",
+    "level": "0",
+    "status": "Aktív",
+    "photo": "",
+    "joinDate": "2026-01-31",
+    "tags": [
+      "ADM"
+    ],
+    "awards": [
+      "Fél Éves Jubileumi Érdemérem",
+      "Sebesülési Érem",
+      "Weazel News Média Érdem",
+      "Veterán Szolgálati Jel",
+      "Hűség Érdemrend"
+    ],
+    "probationStart": "",
+    "probationLifted": false,
+    "notes": "",
+    "modules": {
+      "0": {
+        "theory": 90,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 3,
+        "history": []
+      },
+      "ADM": {
+        "theory": 80,
+        "theoryDate": "",
+        "examiner": "",
+        "attempts": 1,
+        "history": []
+      }
+    },
+    "levelUpEligible": false,
+    "createdAt": "2026-01-31T12:00:00.000Z"
   }
 ]

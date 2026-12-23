@@ -18,9 +18,9 @@
    képzési dokumentum ezeket EGY modulként kezeli, két követelményszinttel.
    Itt ezért egy közös, virtuális kulccsal (H/I/J) jelenik meg egyetlen
    sorként — a két szint csak jegyzetként szerepel alatta. */
-import { getModuleInstructor, setModuleInstructor, getInstructors, getInstructor, getInstructorsForModule, createInstructor, updateInstructor, deleteInstructor, moduleByCode, levelLabel } from "../store.js?v=87";
-import { hasRole, actorLabel } from "../auth.js?v=23";
-import { esc, toast, openModal, closeModal, applyBranding } from "../utils.js?v=31";
+import { getModuleInstructor, setModuleInstructor, getInstructors, getInstructor, getInstructorsForModule, createInstructor, updateInstructor, deleteInstructor, moduleByCode, levelLabel } from "../store.js?v=88";
+import { hasRole, actorLabel } from "../auth.js?v=24";
+import { esc, toast, openModal, closeModal, applyBranding } from "../utils.js?v=32";
 
 /* Ezek a kódok maradnak szabad szöveges mezők, kikerülve a nyilvántartás
    jelölőnégyzetes rendszeréből. */

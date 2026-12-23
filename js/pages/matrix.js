@@ -1,8 +1,8 @@
-import { getPersonnel, sortByRank, ref, moduleState, moduleByCode, levelLabel } from "../store.js?v=87";
-import { hasRole } from "../auth.js?v=20";
-import { esc, avatarContent, applyBranding } from "../utils.js?v=31";
+import { getPersonnel, sortByRank, ref, moduleState, moduleByCode, levelLabel } from "../store.js?v=88";
+import { hasRole } from "../auth.js?v=24";
+import { esc, avatarContent, applyBranding } from "../utils.js?v=32";
 import { navigate } from "../router.js?v=20";
-import { openModuleDetail } from "./profile.js?v=20";
+import { openModuleDetail } from "./profile.js?v=60";
 
 let filterLevel = "";
 let filterModule = "";
@@ -113,7 +113,7 @@ export function renderMatrix(container) {
       return `<td class="matrix-cell mc-empty" data-cell="${esc(person.usssId)}::${esc(code)}" style="${sepStyle}"><span class="matrix-empty">—</span></td>`;
     }
     const pct = st.theory !== null && st.theory !== undefined ? `E: ${st.theory}%` : "—";
-    const attempts = (rec.history || []).length;
+    const attempts = Math.max((rec.history || []).length, rec.attempts || 0);
     const icon = st.color === "green" ? "✓" : st.color === "yellow" ? "⏳" : "✗";
     return `<td class="matrix-cell mc-${st.color}" data-cell="${esc(person.usssId)}::${esc(code)}" title="Elméleti eredmény" style="${sepStyle}">
       <span class="mc-icon">${icon}</span>

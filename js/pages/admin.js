@@ -1,6 +1,6 @@
-import { getAccessCodes, upsertAccessCode, revokeAccessCode, generateCode, getAuditLog, getPersonnel, resetAllData, ref, getPositionEntries, addPosition, removePosition, getCustomCss, setCustomCss, getInvestigationCategories, addInvestigationCategory, removeInvestigationCategory, getCovertOpClassifications, addCovertOpClassification, removeCovertOpClassification, exportAllData, importAllData, getStorageReport, SECTIONS, BRANDING_SLOTS, MAX_BRANDING_BYTES, getBrandingUrl, getBrandingOverride, setBrandingOverride, clearBrandingOverride } from "../store.js?v=87";
-import { hasRole, isSuperAdmin, SUPER_ADMIN_ID, actorLabel, ROLES, hasSuperAdminPin, clearSuperAdminPin, hasSuperAdminCode, clearSuperAdminCode } from "../auth.js?v=23";
-import { esc, fmtDateTime, toast, openModal, closeModal, applyBranding } from "../utils.js?v=31";
+import { getAccessCodes, upsertAccessCode, revokeAccessCode, generateCode, getAuditLog, getPersonnel, resetAllData, ref, getPositionEntries, addPosition, removePosition, getCustomCss, setCustomCss, getInvestigationCategories, addInvestigationCategory, removeInvestigationCategory, getCovertOpClassifications, addCovertOpClassification, removeCovertOpClassification, exportAllData, importAllData, getStorageReport, SECTIONS, BRANDING_SLOTS, MAX_BRANDING_BYTES, getBrandingUrl, getBrandingOverride, setBrandingOverride, clearBrandingOverride } from "../store.js?v=88";
+import { hasRole, isSuperAdmin, SUPER_ADMIN_ID, actorLabel, ROLES, hasSuperAdminPin, clearSuperAdminPin, hasSuperAdminCode, clearSuperAdminCode, liveMode } from "../auth.js?v=24";
+import { esc, fmtDateTime, toast, openModal, closeModal, applyBranding } from "../utils.js?v=32";
 
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -377,12 +377,12 @@ function renderSystemTab(content) {
   content.innerHTML = `
     <div class="card mb-2">
       <div class="card-title mb-1">Super Admin belépési kód és PIN</div>
-      <p class="text-mid small mb-1">A ${esc(SUPER_ADMIN_ID)} fiók belépési kódja és PIN-je nincs a forráskódban — csak ennek a böngészőnek a tárhelyén, hash-elve. ${hasSuperAdminCode() ? "A belépési kód jelenleg be van állítva." : "A belépési kód még nincs beállítva — a következő bejelentkezéskor a rendszer aktiválást kér."} ${hasSuperAdminPin() ? "A PIN jelenleg aktív." : "A PIN még nincs beállítva."}</p>
+      ${liveMode() ? `<p class="text-mid small">A közös szerver ellenőrzi, itt nem olvasható ki. Ha elfelejtetted, a Cloudflare felületén kell új aktiválást beállítani.</p>` : `<p class="text-mid small mb-1">A ${esc(SUPER_ADMIN_ID)} fiók belépési kódja és PIN-je nincs a forráskódban — csak ennek a böngészőnek a tárhelyén, hash-elve. ${hasSuperAdminCode() ? "A belépési kód jelenleg be van állítva." : "A belépési kód még nincs beállítva — a következő bejelentkezéskor a rendszer aktiválást kér."} ${hasSuperAdminPin() ? "A PIN jelenleg aktív." : "A PIN még nincs beállítva."}</p>
       <p class="text-mid small mb-1" style="color:var(--orange, #d98b3f)">Ha bármelyiket itt törlöd, a legközelebbi USSS-118 bejelentkezéskor újra be kell állítani — addig senki sem tud belépni ezzel a fiókkal ezen a gépen.</p>
       <div class="flex gap-1">
         ${hasSuperAdminCode() ? `<button class="btn btn-sm btn-danger" id="clear-code">Belépési kód törlése</button>` : ""}
         ${hasSuperAdminPin() ? `<button class="btn btn-sm btn-danger" id="clear-pin">PIN törlése</button>` : ""}
-      </div>
+      </div>`}
     </div>
     <div class="card mb-2">
       <div class="card-title mb-1">Egyéni CSS (fejlesztői)</div>
@@ -395,12 +395,12 @@ function renderSystemTab(content) {
     </div>
     <div class="card">
       <div class="card-title mb-1">Adatkezelés</div>
-      <p class="text-mid small">A rendszer jelenleg a böngésző localStorage-át használja adattárolásra (GitHub Pages kompatibilitás miatt). Az adatkezelési réteg (js/store.js) el van választva a felülettől, így később valódi backend / adatbázis csatlakoztatható.</p>
+      <p class="text-mid small">${liveMode() ? "Élő mód: minden adat a közös szerveren van, a módosítás azonnal megjelenik mindenkinél." : "Helyi mód: a módosítások csak ebben a böngészőben maradnak meg, amíg a közös szerver nincs aktiválva."}</p>
       <div class="divider"></div>
       <div class="card-title mb-1">Modulok</div>
       <p class="text-mid small">${ref.LEVELS.length} képzési szint · ${new Set(Object.entries(ref.LEVEL_MODULE_ORDER).filter(([k]) => k !== "SPEC").flatMap(([, v]) => v)).size} egyedi modul (szintenkénti) + ${ref.LEVEL_MODULE_ORDER.SPEC.length} szinten kívüli szakirány</p>
       <div class="divider"></div>
-      <button class="btn btn-danger" id="reset-data">Minden adat visszaállítása alapértelmezettre</button>
+      <button class="btn btn-danger" id="reset-data">${liveMode() ? "Helyi másolat újratöltése a szerverről" : "Minden adat visszaállítása alapértelmezettre"}</button>
     </div>
   `;
 
@@ -441,7 +441,7 @@ function renderSystemTab(content) {
   });
 
   document.getElementById("reset-data").addEventListener("click", () => {
-    if (confirm("Ez visszaállítja a teljes rendszert az alapértelmezett minta-adatokra. Biztosan folytatja?")) {
+    if (liveMode() ? confirm("Újratöltöd az adatokat a szerverről? A közös adatok nem törlődnek.") : confirm("Ez visszaállítja a teljes rendszert az alapértelmezett minta-adatokra. Biztosan folytatja?")) {
       resetAllData();
       toast("Adatok visszaállítva");
       location.hash = "/dashboard";
@@ -552,7 +552,7 @@ function renderDevTab(content) {
       const ok = importAllData(payload, actorLabel());
       if (!ok) return toast("Érvénytelen mentésfájl.", "warn");
       toast("Adatok visszatöltve — újratöltés…");
-      setTimeout(() => location.reload(), 800);
+      setTimeout(() => location.reload(), liveMode() ? 3000 : 800);
     } catch {
       toast("Nem sikerült beolvasni a fájlt.", "warn");
     }

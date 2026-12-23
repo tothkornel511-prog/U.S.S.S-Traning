@@ -2,9 +2,9 @@ import {
   getPerson, ref, moduleState, readinessPercent, levelProgress, probationInfo,
   setModuleTheory, setModulePractical, approveLevelUp, nextLevelId, liftProbation,
   levelLabel, moduleByCode, examStats, THEORY_PASS_THRESHOLD, deleteHistoryEntry,
-} from "../store.js?v=87";
-import { hasRole, actorLabel } from "../auth.js?v=20";
-import { esc, avatarContent, fmtDate, fmtDateTime, toast, openModal, closeModal } from "../utils.js?v=31";
+} from "../store.js?v=88";
+import { hasRole, actorLabel } from "../auth.js?v=24";
+import { esc, avatarContent, fmtDate, fmtDateTime, toast, openModal, closeModal } from "../utils.js?v=32";
 import { navigate } from "../router.js?v=20";
 
 let activeTab = "modules";
@@ -32,7 +32,7 @@ export function renderProfile(container, usssId) {
       <div class="avatar avatar-lg ${person.level === "V" ? "avatar-elite" : ""}">${avatarContent(person.photo, person.name)}</div>
       <div style="flex:1">
         <div class="profile-name">${esc(person.name)}</div>
-        <div class="profile-id">${esc(person.usssId)} · ${esc(person.position)}</div>
+        <div class="profile-id">${esc(person.usssId)} · ${esc(person.position)}${(person.tags || []).map((t) => ` <span class="badge badge-gold">${esc(t)}</span>`).join("")}</div>
         <div class="profile-meta">
           ${person.joinDate ? `<span class="badge badge-gray">Csatlakozás: ${fmtDate(person.joinDate)}</span>` : ""}
           <span class="badge ${statusColor(person.status)}">${esc(person.status)}</span>
@@ -53,6 +53,11 @@ export function renderProfile(container, usssId) {
       <div class="card"><div class="card-title">Teljesített modulok</div><div class="card-value">${completedModules} / ${totalModules}</div><div class="card-sub">Vizsgák összesen: ${exam.totalAttempts} · Elmélet: ${exam.theoryPass} sikeres / ${exam.theoryFail} sikertelen · Gyakorlat: ${exam.practicalPass} sikeres / ${exam.practicalFail} sikertelen</div></div>
       <div class="card"><div class="card-title">Szakirányok</div><div class="card-value" style="font-size:20px">${specialtyBadges(person)}</div></div>
     </div>
+
+    ${(person.awards || []).length ? `<div class="card section">
+      <div class="card-title mb-1">KITÜNTETÉSEK (${person.awards.length})</div>
+      <div class="flex gap-1 flex-wrap">${person.awards.map((a) => `<span class="badge badge-gold">★ ${esc(a)}</span>`).join("")}</div>
+    </div>` : ""}
 
     <div class="tabs">
       <button class="tab-btn ${activeTab === "modules" ? "active" : ""}" data-tab="modules">Képzési modulok</button>

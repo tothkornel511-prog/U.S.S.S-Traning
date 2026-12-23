@@ -2,11 +2,23 @@ import {
   getTrainingPlans, getTrainingPlan, createTrainingPlan, updateTrainingPlan, deleteTrainingPlan,
   linkTrainingPlanProtocol, PLAN_STATUSES, getPersonnel, allModulesFlat, moduleByCode,
   MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS_PER_PLAN, ALLOWED_ATTACHMENT_EXT,
-} from "../store.js?v=87";
-import { hasRole, actorLabel } from "../auth.js?v=20";
-import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal, applyBranding, previewAttachment, uploadFileToGitHub } from "../utils.js?v=31";
+} from "../store.js?v=88";
+import { hasRole, actorLabel } from "../auth.js?v=24";
+import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal, applyBranding, previewAttachment, uploadFileToGitHub } from "../utils.js?v=32";
 import { navigate } from "../router.js?v=20";
-import { openProtocolForm } from "./protocols.js?v=22";
+import { openProtocolForm } from "./protocols.js?v=60";
+import { trainingNeeds, makeTraining, busyAt } from "../ops/model.js?v=1";
+
+/* Program: soronként "perc – mi történik"; az időpontokat a kezdésből számolja. */
+const programText = (p) => (p || []).map((x) => `${x.min} – ${x.text}`).join("\n");
+function parseProgram(text, start, old = []) {
+  let [h, m] = (start || "19:00").split(":").map(Number), t = h * 60 + (m || 0);
+  return text.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
+    const q = l.match(/^(\d+)\s*(?:perc)?\s*[–:.-]?\s*(.*)$/), min = q ? Math.max(1, +q[1]) : 10, body = q && q[2] ? q[2] : l;
+    const at = `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; t += min;
+    return { at, min, text: body, done: !!old.find((o) => o.text === body)?.done };
+  });
+}
 
 const STATUS_BADGE = {
   TERVEZETT: "badge-gray",
@@ -42,8 +54,9 @@ export function renderTrainingPlansList(container) {
     </div>
     <div class="section-head">
       <h2 style="visibility:hidden">.</h2>
-      <div class="actions">${canEdit ? `<button class="btn btn-gold" id="new-plan">+ Új kiképzési terv</button>` : ""}</div>
+      <div class="actions">${canEdit ? `<button class="btn" id="new-plan">+ Új kiképzési terv</button>` : ""}</div>
     </div>
+    ${canEdit ? `<div class="card mb-2"><div class="card-title">Kinek mire van szüksége</div><p class="small text-mid">A vizsgaeredményekből számolva. Egy kattintással kész terv lesz belőle: névsor, oktató, időrend, gyakorlatok, értékelési szempontok.</p>${trainingNeeds().slice(0, 6).map((n) => `<div class="history-item"><span><b class="text-hi">${esc(n.code)} – ${esc(n.name)}</b><br>${n.fail.length ? `${n.fail.length} főnek nem sikerült` : ""}${n.fail.length && n.none.length ? ", " : ""}${n.none.length ? `${n.none.length} fő még nem vizsgázott` : ""}</span><button class="btn btn-sm btn-gold" data-need="${esc(n.code)}">Terv készítése</button></div>`).join("") || `<p class="text-low">Mindenkinek megvan a szükséges eredménye.</p>`}</div>` : ""}
     <div class="table-wrap"><table>
       <thead><tr><th>Azonosító</th><th>Cím</th><th>Modul</th><th>Tervezett dátum</th><th>Oktató</th><th>Résztvevők</th><th>Mellékletek</th><th>Státusz</th></tr></thead>
       <tbody>
@@ -64,6 +77,7 @@ export function renderTrainingPlansList(container) {
 
   applyBranding(container.querySelector(".page-banner-training"), "hero-training");
   container.querySelectorAll("[data-nav]").forEach((n) => n.addEventListener("click", () => navigate(n.getAttribute("data-nav"))));
+  container.querySelectorAll("[data-need]").forEach((b) => b.addEventListener("click", () => { const t = makeTraining({ modules: [b.dataset.need] }); if (!t) return toast("Nem sikerült menteni.", "warn"); toast(`Kiképzési terv elkészült: ${t.id}`); navigate(`/plans/${t.id}`); }));
   document.getElementById("new-plan")?.addEventListener("click", () => openPlanForm(allModules));
 }
 
@@ -82,7 +96,7 @@ function openPlanForm(allModules, existing = null) {
         <select id="pl-add-module"><option value="">+ Modul hozzáadása…</option>${allModules.map((m) => `<option value="${esc(m.code)}">${esc(m.code)} — ${esc(m.name)}</option>`).join("")}</select>
         <div id="pl-modules" class="mt-1"></div>
       </div>
-      <div class="field"><label>Tervezett dátum</label><input type="date" id="pl-date" value="${esc(existing?.plannedDate || new Date().toISOString().slice(0,10))}" /></div>
+      <div class="grid grid-2"><div class="field"><label>Tervezett dátum</label><input type="date" id="pl-date" value="${esc(existing?.plannedDate || new Date().toISOString().slice(0,10))}" /></div><div class="field"><label>Kezdés</label><input type="time" id="pl-time" value="${esc(existing?.startTime || "19:00")}" /></div></div>
       <div class="grid grid-2">
         <div class="field"><label>Oktató</label>
           <select id="pl-instructor"><option value="">Válasszon…</option>${personnel.map((p) => `<option value="${esc(p.name)}" ${existing?.instructor === p.name ? "selected" : ""}>${esc(p.name)} (${esc(p.usssId)})</option>`).join("")}</select>
@@ -94,6 +108,8 @@ function openPlanForm(allModules, existing = null) {
         <select id="pl-add-participant"><option value="">+ Résztvevő hozzáadása…</option>${personnel.map((p) => `<option value="${esc(p.usssId)}">${esc(p.name)} (${esc(p.usssId)})</option>`).join("")}</select>
         <div id="pl-participants" class="mt-1"></div>
       </div>
+      <div class="field"><label>Program (soronként: perc – mi történik)</label><textarea id="pl-program" rows="6" placeholder="10 – Eligazítás&#10;25 – Elmélet&#10;40 – Gyakorlat">${esc(programText(existing?.program))}</textarea></div>
+      <div class="field"><label>Értékelési szempontok (soronként egy)</label><textarea id="pl-criteria" rows="4">${esc((existing?.criteria || []).join("\n"))}</textarea></div>
       <div class="field"><label>Célok / napirend</label><textarea id="pl-objectives" rows="4">${esc(existing?.objectives || "")}</textarea></div>
       <div class="grid grid-2">
         <div class="field"><label>Státusz</label><select id="pl-status">${PLAN_STATUSES.map((s) => `<option ${(existing?.status || "TERVEZETT") === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
@@ -227,6 +243,9 @@ function openPlanForm(allModules, existing = null) {
       title,
       moduleCodes: selectedModules,
       plannedDate: document.getElementById("pl-date").value,
+      startTime: document.getElementById("pl-time").value,
+      program: parseProgram(document.getElementById("pl-program").value, document.getElementById("pl-time").value, existing?.program),
+      criteria: document.getElementById("pl-criteria").value.split("\n").map((x) => x.trim()).filter(Boolean),
       instructor: document.getElementById("pl-instructor").value,
       location: document.getElementById("pl-location").value,
       participants: selected,
@@ -275,7 +294,7 @@ export function renderTrainingPlanDetail(container, id) {
       <div class="grid grid-2 mb-2">
         <div><div class="card-title">Azonosító</div><div class="text-hi" style="font-family:var(--font-mono)">${esc(plan.id)}</div></div>
         <div><div class="card-title">Modulok / vizsgák</div><div class="text-hi">${planModules.length ? planModules.map((m) => `${esc(m.code)}${m.def ? ` — ${esc(m.def.name)}` : ""}`).join(", ") : "—"}</div></div>
-        <div><div class="card-title">Tervezett dátum</div><div class="text-hi">${plan.plannedDate ? fmtDate(plan.plannedDate) : "—"}</div></div>
+        <div><div class="card-title">Tervezett dátum</div><div class="text-hi">${plan.plannedDate ? fmtDate(plan.plannedDate) : "—"}${plan.startTime ? `, ${esc(plan.startTime)}` : ""}</div></div>
         <div><div class="card-title">Helyszín</div><div class="text-hi">${esc(plan.location || "—")}</div></div>
         <div><div class="card-title">Oktató</div><div class="text-hi">${esc(plan.instructor || "—")}</div></div>
         <div><div class="card-title">Létrehozta</div><div class="text-hi">${esc(plan.createdBy)} · ${fmtDateTime(plan.createdAt)}</div></div>
@@ -284,8 +303,11 @@ export function renderTrainingPlanDetail(container, id) {
       <div class="card-title mb-1">Tervezett résztvevők (${plan.participants.length})</div>
       ${plan.participants.length ? plan.participants.map((usssId) => {
         const p = personnel.find((x) => x.usssId === usssId);
-        return `<div class="history-item"><a href="#/personnel/${esc(usssId)}" class="text-hi">${esc(p?.name || usssId)}</a></div>`;
+        const r = (plan.results || {})[usssId] || {}, busy = plan.plannedDate && plan.startTime && plan.status === "TERVEZETT" ? busyAt(usssId, plan.plannedDate, plan.startTime) : null;
+        return `<div class="tr-p"><a href="#/personnel/${esc(usssId)}" class="text-hi">${esc(p?.name || usssId)}</a>${busy ? `<small>Ekkor műveletben is szerepel: ${esc(busy.name)}</small>` : ""}${canEdit ? `<select data-res="${esc(usssId)}" aria-label="Eredmény"><option value="">Nincs értékelve</option>${["Megfelelt", "Nem felelt meg", "Hiányzott"].map((v) => `<option${r.verdict === v ? " selected" : ""}>${v}</option>`).join("")}</select><input data-resn="${esc(usssId)}" value="${esc(r.note || "")}" placeholder="Értékelés" aria-label="Szöveges értékelés">` : r.verdict ? `<span>${esc(r.verdict)}${r.note ? ` – ${esc(r.note)}` : ""}</span>` : ""}</div>`;
       }).join("") : `<div class="text-low small">Nincs még hozzárendelt résztvevő.</div>`}
+      ${(plan.program || []).length ? `<div class="divider"></div><div class="card-title mb-1">Program, ${plan.program.reduce((s, x) => s + x.min, 0)} perc</div>${plan.program.map((x, i) => `<label class="tr-s ${x.done ? "done" : ""}"><input type="checkbox" data-step="${i}" ${x.done ? "checked" : ""} ${canEdit ? "" : "disabled"}><b>${esc(x.at)}</b><span>${esc(x.text)}</span><small>${x.min} perc</small></label>`).join("")}` : ""}
+      ${(plan.criteria || []).length ? `<div class="divider"></div><div class="card-title mb-1">Értékelési szempontok</div><ul class="tr-c">${plan.criteria.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       ${plan.objectives ? `<div class="divider"></div><div class="card-title mb-1">Célok / napirend</div><div class="text-mid" style="white-space:pre-wrap">${esc(plan.objectives)}</div>` : ""}
       ${(plan.attachments || []).length ? `<div class="divider"></div><div class="card-title mb-1">Mellékletek (${plan.attachments.length})</div>
         ${plan.attachments.map((a, i) => `<div class="history-item"><a class="text-hi" href="#" data-preview-attach="${i}">📎 ${esc(a.name)}</a><span class="text-low small">${formatBytes(a.size)} · ${esc(a.uploadedBy || "")} · ${fmtDateTime(a.uploadedAt)}</span></div>`).join("")}` : ""}
@@ -309,6 +331,11 @@ export function renderTrainingPlanDetail(container, id) {
       previewAttachment(att.name, att.dataUrl);
     })
   );
+  const again = () => renderTrainingPlanDetail(container, id);
+  container.querySelectorAll("[data-step]").forEach((c) => c.addEventListener("change", () => { updateTrainingPlan(id, { program: plan.program.map((x, i) => (i === +c.dataset.step ? { ...x, done: c.checked } : x)), ...(plan.status === "TERVEZETT" ? { status: "FOLYAMATBAN" } : {}) }, actorLabel()); again(); }));
+  const result = (u, patch) => { const now = getTrainingPlan(id); updateTrainingPlan(id, { results: { ...(now.results || {}), [u]: { ...((now.results || {})[u] || {}), ...patch, by: actorLabel() } } }, actorLabel()); };
+  container.querySelectorAll("[data-res]").forEach((s) => s.addEventListener("change", () => result(s.dataset.res, { verdict: s.value })));
+  container.querySelectorAll("[data-resn]").forEach((s) => s.addEventListener("change", () => result(s.dataset.resn, { note: s.value.trim() })));
   document.getElementById("edit-plan")?.addEventListener("click", () => openPlanForm(allModules, plan));
   document.getElementById("delete-plan")?.addEventListener("click", () => {
     if (!confirm(`Biztosan törli a(z) ${plan.id} kiképzési tervet?`)) return;

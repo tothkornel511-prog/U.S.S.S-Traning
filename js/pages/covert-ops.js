@@ -5,9 +5,9 @@ import {
   isImageAttachment, formatFileSize, ATTACHMENT_MAX_UPLOAD_BYTES,
   addSubject, removeSubject,
   CO_STATUSES, CO_CLOSED_STATUSES,
-} from "../store.js?v=87";
-import { hasRole, actorLabel } from "../auth.js?v=20";
-import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal, applyBranding, previewAttachment, uploadFileToGitHub } from "../utils.js?v=31";
+} from "../store.js?v=88";
+import { hasRole, actorLabel } from "../auth.js?v=24";
+import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal, applyBranding, previewAttachment, uploadFileToGitHub } from "../utils.js?v=32";
 import { navigate } from "../router.js?v=20";
 
 const CLASS_BADGE = { "Bizalmas": "gray", "Titkos": "yellow", "Szigorúan titkos": "red" };

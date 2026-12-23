@@ -2,11 +2,11 @@ import {
   getApplicants, getApplicant, createApplicant, setApplicantStatus, setApplicantNotes,
   deleteApplicant, promoteApplicant, getRecruitmentQuestions, addRecruitmentQuestion,
   removeRecruitmentQuestion, getPositions, getExamQuestions,
-} from "../store.js?v=87";
-import { hasRole, actorLabel } from "../auth.js?v=20";
-import { esc, fmtDateTime, toast, openModal, closeModal, applyBranding } from "../utils.js?v=31";
+} from "../store.js?v=88";
+import { hasRole, actorLabel } from "../auth.js?v=24";
+import { esc, fmtDateTime, toast, openModal, closeModal, applyBranding } from "../utils.js?v=32";
 import { navigate } from "../router.js?v=20";
-import { renderExamList } from "./exam.js?v=26";
+import { renderExamList } from "./exam.js?v=60";
 
 const STATUS_META = {
   review: { c: "badge-yellow", t: "Elbírálás alatt" },

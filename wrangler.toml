@@ -15,3 +15,18 @@ secret_name = "GITHUB_TOKEN"
 binding = "WORKER_SECRET"
 store_id = "d4ef73a27c1d44608abe4d36ed1be694"
 secret_name = "WORKER_SECRET"
+
+# Közös, élő adattár (Durable Object) — ettől lát minden felhasználó ugyanazt.
+# Kézi teendő nincs vele, az első telepítéskor magától létrejön.
+[[durable_objects.bindings]]
+name = "CENTER"
+class_name = "UsssCenter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["UsssCenter"]
+
+# Titkok, amiket a Cloudflare felületén kell felvenni (Settings → Variables and
+# Secrets → Add → típus: Secret). Ide SOHA ne írd be az értéküket:
+#   SETUP_CODE         – a Super Admin fiók első aktiválásához, te találod ki
+#   ANTHROPIC_API_KEY  – az AI-parancsnokhoz

@@ -1,6 +1,6 @@
-import { getPersonnel, upsertPerson, deletePerson, readinessPercent, ref, probationInfo, getPositions, sortByRank, MAX_PHOTO_BYTES } from "../store.js?v=87";
-import { hasRole, actorLabel } from "../auth.js?v=20";
-import { esc, avatarContent, toast, openModal, closeModal } from "../utils.js?v=31";
+import { getPersonnel, upsertPerson, deletePerson, readinessPercent, ref, probationInfo, getPositions, sortByRank, MAX_PHOTO_BYTES } from "../store.js?v=88";
+import { hasRole, actorLabel } from "../auth.js?v=24";
+import { esc, avatarContent, toast, openModal, closeModal } from "../utils.js?v=32";
 import { navigate } from "../router.js?v=20";
 
 function readFileAsDataUrl(file) {
@@ -79,7 +79,7 @@ export function renderPersonnelList(container) {
       <tr>
         <td class="row-link" data-nav="/personnel/${esc(p.usssId)}"><div class="person-cell">
           <div class="avatar ${p.level === "V" ? "avatar-elite" : ""}">${avatarContent(p.photo, p.name)}</div>
-          <div><div class="person-name">${esc(p.name)}</div><div class="person-sub">${esc(p.usssId)}</div></div>
+          <div><div class="person-name">${esc(p.name)}</div><div class="person-sub">${esc(p.usssId)}${(p.tags || []).map((t) => ` · ${esc(t)}`).join("")}</div></div>
         </div></td>
         <td class="row-link" data-nav="/personnel/${esc(p.usssId)}">${esc(p.position)}</td>
         <td class="row-link" data-nav="/personnel/${esc(p.usssId)}"><span class="level-chip ${p.level === "V" ? "level-chip-elite" : ""}">${esc(p.level)}</span>${p.level === "V" ? ' <span class="badge badge-orange">ELIT</span>' : ""}${p.levelUpEligible ? ' <span class="badge badge-gold">Szintlépésre jogosult</span>' : ""}</td>
@@ -138,6 +138,10 @@ function openPersonForm(person) {
           </div>
         </div>
       </div>
+      <div class="grid grid-2">
+        <div class="field"><label>Jelölések (vesszővel)</label><input id="pf-tags" value="${esc((person?.tags || []).join(", "))}" placeholder="ADM, LSNTA" /></div>
+        <div class="field"><label>Kitüntetések (vesszővel)</label><textarea id="pf-awards" rows="2">${esc((person?.awards || []).join(", "))}</textarea></div>
+      </div>
       <div class="field"><label>Megjegyzések</label><textarea id="pf-notes" rows="3">${esc(person?.notes || "")}</textarea></div>
       <div class="flex justify-between mt-2">
         ${!isNew ? `<button type="button" class="btn btn-danger" id="pf-delete">Törlés</button>` : "<span></span>"}
@@ -192,6 +196,8 @@ function openPersonForm(person) {
       probationStart: document.getElementById("pf-prob").value,
       joinDate: document.getElementById("pf-join").value,
       photo: currentPhoto,
+      tags: document.getElementById("pf-tags").value.split(",").map((x) => x.trim()).filter(Boolean),
+      awards: document.getElementById("pf-awards").value.split(",").map((x) => x.trim()).filter(Boolean),
       notes: document.getElementById("pf-notes").value.trim(),
     }, actorLabel());
     if (!ok) return toast("Nem sikerült menteni — megtelt a böngésző helyi tárhelye. Próbáljon kisebb képet.", "warn");

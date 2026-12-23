@@ -3,10 +3,16 @@
 United States Secret Service – Training & Personnel Management (GTA V / FiveM RP)
 
 Prémium, fekete–arany, kormányzati hangulatú, teljesen statikus webalkalmazás,
-amely GitHub Pages-en fut. Nincs build-lépés, nincs szerver — tiszta HTML/CSS/
-vanilla JS ES modulokkal, localStorage adatréteggel.
+amely GitHub Pages-en fut, mögötte egy Cloudflare Workerrel (`worker/worker.js`).
+Nincs build-lépés: tiszta HTML/CSS/vanilla JS ES modulok.
 
 ## Funkciók
+
+- **Műveleti központ** — műholdas és 3D-s térkép, útvonaltervezés, konvoj, beosztás,
+  időrend, tartalékterv, élő vezetés parancsokkal és nyugtázással, kivetítő nézet
+- **SSO különleges egység** — készenlét, csoportok, képességek, bevetéstípusok
+- **ARGUS AI-parancsnok** — szóban és írásban is használható; műveletet, útvonalat és
+  kiképzést hoz létre, értékel, figyeli az élő műveletet, átírja a saját kijelzőjét
 
 - Kódos belépés (User ID + Access Code), 3 szerepkör: **Admin / Training / Viewer**
 - **Dashboard** — állomány, jegyzőkönyvek, helyszínek gyors áttekintése
@@ -70,25 +76,20 @@ js/
 assets/maps/    – ide kerülnek a térképképek (lásd assets/maps/README.md)
 ```
 
-## Adatkezelés / későbbi backend
+## Közös, élő adatok
 
-A `js/store.js` teljesen el van választva a felülettől: minden adatművelet
-(`getPersonnel`, `upsertPerson`, `setModuleTheory`, `createProtocol` stb.) egy
-tiszta függvény, amely jelenleg `localStorage`-t olvas/ír. Egy valódi backend
-bevezetésekor csak ezeket a függvényeket kell API-hívásokra cserélni — a `pages/`
-és a UI-kód változatlan maradhat.
+Minden felhasználó ugyanazt látja: a módosítás WebSocketen azonnal megjelenik a
+többieknél. Az adat a Cloudflare Durable Objectben van, a belépést és a jogokat a
+szerver ellenőrzi. Amíg a szerver nincs aktiválva, az oldal helyi módban működik.
 
-`js/auth.js` kliensoldali kódellenőrzést végez — ezt egy valódi backend
-autentikációra kell cserélni éles/versenyképes RP-környezetben, mivel a
-kódok jelenleg a böngésző oldalán, localStorage-ban tárolódnak.
+Aktiválás a Cloudflare felületén (Worker → Settings → Variables and Secrets → Add →
+Secret). **Az értékek soha ne kerüljenek ebbe a repóba:**
 
-**Fontos a kiképzési tervek fájlmellékleteinél:** mivel nincs szerver, a
-feltöltött fájlok base64-ként kerülnek a böngésző `localStorage`-ába. Ennek
-böngészőnként kb. 5-10 MB a kemény korlátja — ezért van a 3 MB/fájl és 6
-db/terv limit. Ez csak erre a gépre/böngészőre vonatkozik (nem szinkronizál
-más eszközre), és ha megtelik a tárhely, a rendszer figyelmeztetést ad
-mentés helyett hibás/csendes adatvesztés helyett. Egy valódi backend
-bevezetésekor ez a réteg fájltárolásra (pl. object storage) cserélendő.
+1. `SETUP_CODE` — te találod ki, a Super Admin első aktiválásához kell
+2. `ANTHROPIC_API_KEY` — az ARGUS Claude-alapú gondolkodásához; nélküle a beépített
+   szabályok válaszolnak
+3. Lépj be USSS-118-ként, add meg a `SETUP_CODE`-ot, majd az új kódot és PIN-t
+4. Az Adminisztráció → Hozzáférések oldalon adj kódot a többieknek
 
 ## GitHub Pages üzembe helyezés
 

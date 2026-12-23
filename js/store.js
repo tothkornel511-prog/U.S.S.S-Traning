@@ -6,11 +6,12 @@
    de a hívási felület kompatibilis egy async átalakítással).
    ========================================================================== */
 
+import { bindStore, changed as liveChanged, isLive } from "./live.js?v=1";
 import {
   LEVELS, SERVICE_STATUSES, POSITIONS, MODULES, LEVEL_MODULE_ORDER,
   PERSONNEL, ACCESS_CODES, PROTECTED_LOCATIONS, AUDIT_LOG_SEED, MAPS, DISTRICTS,
   RECRUITMENT_QUESTIONS, EXAM_QUESTIONS, EXAM_CATEGORIES, EXAM_CATEGORY_CRITERIA, RANK_ORDER,
-} from "./data.js?v=30";
+} from "./data.js?v=31";
 
 /* v7: Roxwood/Cayo Perico eltávolítva, csak Los Santos térkép maradt. */
 const NS = "usss_ets_v7_";
@@ -34,6 +35,10 @@ const GH_WORKER_SECRET = "Bhq751orJyX0wqHR8fC0Adt_J29YdF23";
 const GH_DATA_RAW_BASE = "https://raw.githubusercontent.com/tothkornel511-prog/U.S.S.S-Traning/main/data/";
 
 async function pushSharedDataToGithub(filename, content) {
+  // Induláskor (alapadat, egyszeri javítások) SOHA nem írunk a közösbe: korábban
+  // egy friss böngésző így írta vissza a régi névsort a frissre. Élő módban
+  // pedig a közös adattár a forrás (lásd live.js), nem a repóban lévő fájl.
+  if (seeding || isLive()) return true;
   try {
     const res = await fetch(GH_WORKER_URL, {
       method: "POST",
@@ -63,6 +68,7 @@ async function fetchSharedData(filename) {
    csendben megmarad a helyi (localStorage-beli) másolat — ez a "működik
    internet nélkül is" tartalék. */
 export async function syncSharedDataFromGithub() {
+  if (isLive()) return;
   const [personnel, accessCodes, instructorData] = await Promise.all([
     fetchSharedData("personnel.json"),
     fetchSharedData("access-codes.json"),
@@ -139,18 +145,38 @@ export function setCustomCss(css, actorLabel) {
   }
 }
 
+/* Élő módban a közös adat a memóriában is megvan, így akkor sem vész el, ha a
+   böngésző ~5 MB-os helyi tárhelye betelik. */
+let seeding = false;
+const mem = new Map();
+bindStore({
+  get: (k) => read(NS + k, undefined),
+  set: (k, v) => { const raw = JSON.stringify(v); mem.set(NS + k, raw); try { localStorage.setItem(NS + k, raw); } catch { localStorage.removeItem(NS + k); } },
+  remove: (k) => { mem.delete(NS + k); localStorage.removeItem(NS + k); },
+});
+export const readDoc = (name, fallback) => read(NS + name, fallback);
+export const writeDoc = (name, value, delay) => write(NS + name, value, delay);
+export const newId = (prefix) => uid(prefix);
+
 function read(key, fallback) {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = mem.has(key) ? mem.get(key) : localStorage.getItem(key);
     return raw ? JSON.parse(raw) : fallback;
   } catch (e) {
     console.error("Store read error", key, e);
     return fallback;
   }
 }
-function write(key, value) {
+function write(key, value, delay) {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    const raw = JSON.stringify(value);
+    if (isLive()) {
+      mem.set(key, raw);
+      try { localStorage.setItem(key, raw); } catch { localStorage.removeItem(key); }
+      if (!seeding) liveChanged(key.slice(NS.length), delay);
+      return true;
+    }
+    localStorage.setItem(key, raw);
     return true;
   } catch (e) {
     console.error("Store write error", key, e);
@@ -177,6 +203,10 @@ function seedPersonnel() {
 }
 
 export function seedIfNeeded() {
+  seeding = true;
+  try { seedAndPatch(); } finally { seeding = false; }
+}
+function seedAndPatch() {
   if (!read(KEYS.seeded, false)) {
     write(KEYS.personnel, seedPersonnel());
     write(KEYS.accessCodes, ACCESS_CODES);
@@ -194,9 +224,7 @@ export function seedIfNeeded() {
     write(KEYS.moduleInstructors, {});
     write(KEYS.seeded, true);
   }
-  applyPositionPatch();
   applyHijSplitPatch();
-  applyTheoryFillPatch();
   applyRecruitmentSeedPatch();
   applyLocationIdFixPatch();
   applyCommandCenterSeedPatch();
@@ -340,31 +368,6 @@ function applyTrainingPlanMultiModulePatch() {
   if (changed) write(KEYS.trainingPlans, list);
 }
 
-/* Célzott, egyszeri pozíció-javítás — csak a felsorolt személyek "position"
-   mezőjét írja át, mindent mást (vizsgaeredményeket, próbálkozásokat stb.)
-   érintetlenül hagy. Nem igényel teljes resetet. */
-const POSITION_PATCH_KEY = NS + "position_patch_2026_08_17a";
-const POSITION_PATCHES = {
-  "USSS-004": "President",
-  "USSS-80": "Secretary of Development",
-  "USSS-98": "Secretary of Homeland Security",
-  "USSS-109": "Secretary of Health",
-  "USSS-96": "U.S.S.S Director",
-  "USSS-50": "Lawyer",
-  "USSS-119": "U.S.S.S Agent",
-};
-function applyPositionPatch() {
-  if (read(POSITION_PATCH_KEY, false)) return;
-  const list = getPersonnel();
-  let changed = false;
-  Object.entries(POSITION_PATCHES).forEach(([usssId, position]) => {
-    const p = list.find((x) => x.usssId === usssId);
-    if (p && p.position !== position) { p.position = position; changed = true; }
-  });
-  if (changed) savePersonnel(list);
-  write(POSITION_PATCH_KEY, true);
-}
-
 /* Célzott, egyszeri migráció: a H/I/J modulok mostantól szintenként külön
    kódot kapnak (H1/H2, I1/I2, J1/J2), mert az alap és az "ismételt" emelt
    szintű változat innentől külön nyomon követett vizsga. A korábban a közös
@@ -387,42 +390,6 @@ function applyHijSplitPatch() {
   });
   if (changed) savePersonnel(list);
   write(HIJ_SPLIT_PATCH_KEY, true);
-}
-
-/* Célzott, egyszeri feltöltés: mindenkinek, akinek MÉG NINCS elméleti
-   eredménye a "0" (Belépés, betanulás és bázisrend) modulra — vagyis a
-   jelenlegi szintjükhöz tartozó modulra —, rögzít egy minta-eredményt.
-   Akinek már van bármilyen adata ezen a modulon, azt nem érinti. */
-const THEORY_FILL_PATCH_KEY = NS + "theory_fill_0_2026_08_17a";
-const THEORY_FILL_VALUES = {
-  "USSS-004": 92, "USSS-80": 88, "USSS-91": 76, "USSS-121": 95, "USSS-112": 65,
-  "USSS-119": 84, "USSS-8": 91, "USSS-120": 98, "USSS-111": 72, "USSS-124": 87,
-  "USSS-92": 60, "USSS-107": 90, "USSS-106": 55, "USSS-123": 93, "USSS-50": 89,
-  "USSS-98": 96, "USSS-118": 90, "USSS-96": 82, "USSS-109": 79,
-};
-function applyTheoryFillPatch() {
-  if (read(THEORY_FILL_PATCH_KEY, false)) return;
-  const list = getPersonnel();
-  let changed = false;
-  list.forEach((p) => {
-    const value = THEORY_FILL_VALUES[p.usssId];
-    if (value === undefined) return;
-    p.modules = p.modules || {};
-    const existing = p.modules["0"];
-    if (existing && existing.theory !== null && existing.theory !== undefined) return;
-    p.modules["0"] = existing || { theory: null, practical: undefined, history: [] };
-    p.modules["0"].theory = value;
-    p.modules["0"].theoryDate = "2026-08-17";
-    p.modules["0"].examiner = "A rendszer";
-    p.modules["0"].history = p.modules["0"].history || [];
-    p.modules["0"].history.push({
-      date: "2026-08-17T10:00:00.000Z", type: "theory", theory: value,
-      result: value >= THEORY_PASS_THRESHOLD ? "pass" : "fail", examiner: "A rendszer",
-    });
-    changed = true;
-  });
-  if (changed) savePersonnel(list);
-  write(THEORY_FILL_PATCH_KEY, true);
 }
 
 /* Célzott javítás: az upsertLocation-ben volt egy object-spread sorrend hiba,
@@ -503,6 +470,12 @@ export function importAllData(payload, actorLabel) {
   const entries = Object.entries(payload.data).filter(([key]) => key.startsWith(STORAGE_PREFIX));
   if (!entries.length) return false;
   entries.forEach(([key, value]) => localStorage.setItem(key, value));
+  // Élő módban a közös szerverre is felmegy (a belső jelzők nem).
+  if (isLive()) entries.forEach(([key, value]) => {
+    if (key === KEYS.seeded || !(Object.values(KEYS).includes(key) || /^(op|sso)_/.test(key.slice(NS.length)))) return;
+    mem.set(key, value);
+    liveChanged(key.slice(NS.length), 10);
+  });
   logAudit(actorLabel, "Adat-visszaállítás importból", `${entries.length} kulcs`);
   return true;
 }
@@ -513,6 +486,7 @@ const STORAGE_LABELS = {
   audit_log: "Eseménynapló", training_plans: "Kiképzési tervek", recruitment_questions: "Felvételi kérdésbank",
   applicants: "Jelentkezők", exams: "Felvételi vizsgák", operations: "Command Center rekordok",
   readiness: "Készültségi állapot", investigations: "Belső vizsgálatok", covert_ops: "Fedett műveletek",
+  op_plans: "Műveleti tervek", op_orders: "Parancsok", op_units: "Egységek", op_log: "Műveleti napló", sso_state: "SSO állapot", sso_members: "SSO állomány",
 };
 export function getStorageReport() {
   const all = allOwnKeys().map((key) => {
@@ -543,6 +517,9 @@ export const ref = { LEVELS, SERVICE_STATUSES, MODULES, LEVEL_MODULE_ORDER, MAPS
    saját isSuperAdmin() ellenőrzését). */
 export const SECTIONS = [
   { id: "dashboard", label: "Vezérlőpult", icon: "◈", group: "Áttekintés" },
+  { id: "command", label: "Műveleti központ", icon: "⌖", group: "Művelet és AI" },
+  { id: "sso", label: "SSO különleges egység", icon: "✦", group: "Művelet és AI" },
+  { id: "ai", label: "ARGUS AI-parancsnok", icon: "◎", group: "Művelet és AI" },
   { id: "personnel", label: "Állomány", icon: "☰", group: "Állomány & Képzés" },
   { id: "matrix", label: "Kiképzési Áttekintés", icon: "▦", group: "Állomány & Képzés" },
   { id: "instructors", label: "Oktatók", icon: "🎖", group: "Állomány & Képzés" },
@@ -789,6 +766,11 @@ export function setModuleTheory(usssId, code, { theory, theoryDate, examiner }, 
 export function examStats(person) {
   let theoryAttempts = 0, theoryPass = 0, theoryFail = 0, practicalPass = 0, practicalFail = 0;
   Object.values(person.modules || {}).forEach((rec) => {
+    // Névsorból átvett eredmény: csak a próbálkozások száma ismert, a napja nem.
+    if (!(rec.history || []).some((h) => h.type === "theory") && rec.attempts) {
+      const ok = rec.theory >= THEORY_PASS_THRESHOLD;
+      theoryAttempts += rec.attempts; theoryPass += ok ? 1 : 0; theoryFail += rec.attempts - (ok ? 1 : 0);
+    }
     (rec.history || []).forEach((h) => {
       if (h.type === "theory") {
         theoryAttempts++;
@@ -1050,6 +1032,10 @@ export function createTrainingPlan(data, actorLabel) {
     participants: data.participants || [], // [usssId, ...]
     objectives: (data.objectives || "").trim(),
     status: data.status || "TERVEZETT",
+    startTime: data.startTime || "",
+    program: data.program || [],   // [{at, min, text, done}]
+    criteria: data.criteria || [], // értékelési szempontok
+    results: {},                   // usssId -> {verdict, note}
     notes: (data.notes || "").trim(),
     attachments: (data.attachments || []).slice(0, MAX_ATTACHMENTS_PER_PLAN), // [{id, name, type, size, dataUrl, uploadedBy, uploadedAt}]
     protocolIds: [],

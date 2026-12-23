@@ -1,0 +1,16 @@
+/* SSO – State Special Operations: állapot, tagok, készenlét. */
+import { readDoc, writeDoc, getPersonnel, logAudit } from "../store.js?v=88";
+import { actorLabel } from "../auth.js?v=24";
+import { plans, SSO_TYPES, STATUS, skill, fitness } from "./model.js?v=1";
+export const COMMANDER = "USSS-118";
+export const ALERT = { NORMAL: ["Alapkészenlét", "#4ec98a", "Kiképzés és felkészülés, riasztásra 30 perc."], EMELT: ["Emelt készenlét", "#e0b04a", "Felszerelés kiosztva, riasztásra 10 perc."], AZONNALI: ["Azonnali bevetés", "#ff5a4d", "Az egység a gyülekezőponton, parancsra indul."] };
+export const TEAMS = [{ id: "parancsnoksag", name: "Parancsnokság", need: "Műveletvezető" }, { id: "alfa", name: "Alfa – behatolók", need: "CAT-ügynök" }, { id: "bravo", name: "Bravó – behatolók", need: "CAT-ügynök" }, { id: "overwatch", name: "Overwatch – mesterlövészek", need: "Mesterlövész" }, { id: "tamogatas", name: "Támogatás – mentő, híradó", need: "Mentőtiszt" }];
+export const SKILLS = ["Parancsnok", "Behatoló", "Mesterlövész", "Megfigyelő", "Mentőtiszt", "Híradós", "Pilóta", "Búvár", "Tárgyaló", "Tűzszerész"];
+export const state = () => ({ alert: "NORMAL", reason: "", at: "", by: "", ...readDoc("sso_state", {}) });
+export const members = () => { const l = readDoc("sso_members", []); return l.some((m) => m.id === COMMANDER) ? l : [{ id: COMMANDER, team: "parancsnoksag", skill: "Parancsnok", ready: true, gear: {} }, ...l]; };
+export const missions = () => plans().filter((p) => p.kind === "sso");
+export function setAlert(k, reason) { if (!ALERT[k]) throw new Error("Nincs ilyen fokozat."); writeDoc("sso_state", { ...state(), alert: k, reason, at: new Date().toISOString(), by: actorLabel() }); logAudit(actorLabel(), "SSO-készenlét módosítva", `${ALERT[k][0]}${reason ? " – " + reason : ""}`); return `SSO: ${ALERT[k][0]}`; }
+export function setMember(id, patch) { const l = members(); let m = l.find((x) => x.id === id); if (!m) { m = { id, team: "alfa", skill: "Behatoló", ready: true, gear: {} }; l.push(m); logAudit(actorLabel(), "SSO-tag felvéve", id); } Object.assign(m, patch); writeDoc("sso_members", l); return `${getPersonnel().find((p) => p.usssId === id)?.name || id}: ${TEAMS.find((t) => t.id === m.team)?.name}, ${m.skill}`; }
+export function dropMember(id) { if (id === COMMANDER) throw new Error("Az SSO parancsnoka nem vehető ki."); writeDoc("sso_members", members().filter((m) => m.id !== id)); logAudit(actorLabel(), "SSO-tag kivéve", id); return "Kivéve az egységből."; }
+export const suggest = (role, n = 4) => { const in_ = new Set(members().map((m) => m.id)); return getPersonnel().filter((p) => !in_.has(p.usssId)).map((p) => ({ p, ...fitness(p, role) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, n); };
+export const info = () => { const s = state(), P = getPersonnel(); return { keszenlet: ALERT[s.alert][0], indok: s.reason, parancsnok: P.find((p) => p.usssId === COMMANDER)?.name || COMMANDER, tagok: members().map((m) => { const p = P.find((x) => x.usssId === m.id); return `${p?.name || m.id}: ${TEAMS.find((t) => t.id === m.team)?.name}, ${m.skill}, ${m.ready ? "bevethető" : "nem bevethető"}${p ? `, átlag ${skill(p).avg}%` : ""}`; }), bevetesek: missions().map((p) => `${p.id} ${p.name} (${SSO_TYPES[p.ssoType]?.name}), ${STATUS[p.status]}`) }; };

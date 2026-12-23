@@ -1,9 +1,9 @@
-import { ref, mapById, locationsForMap, districtsForMap, upsertDistrict, deleteDistrict } from "../store.js?v=87";
-import { hasRole, actorLabel } from "../auth.js?v=20";
-import { esc, toast, openModal, closeModal } from "../utils.js?v=31";
+import { ref, mapById, locationsForMap, districtsForMap, upsertDistrict, deleteDistrict } from "../store.js?v=88";
+import { hasRole, actorLabel } from "../auth.js?v=24";
+import { esc, toast, openModal, closeModal } from "../utils.js?v=32";
 import { navigate } from "../router.js?v=20";
-import { createPanZoomMap } from "../mapview.js?v=21";
-import { openLocationForm } from "./locations.js?v=20";
+import { createPanZoomMap } from "../mapview.js?v=60";
+import { openLocationForm } from "./locations.js?v=60";
 
 let activeMapId = null;
 let addingDistrict = false;

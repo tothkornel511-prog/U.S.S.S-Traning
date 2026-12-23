@@ -6,7 +6,8 @@
    (lásd a lenti "TODO backend" jelzéseket).
    ========================================================================== */
 
-import { findAccessCode, getPerson } from "./store.js?v=87";
+import { findAccessCode, getPerson } from "./store.js?v=88";
+import { live, liveLogin, liveActivate, liveLogout } from "./live.js?v=1";
 
 const SESSION_KEY = "usss_ets_v1_session";
 
@@ -27,8 +28,14 @@ export const ROLES = {
    kódját is csak hash-elve, kizárólag a böngésző localStorage-ában tároljuk,
    ugyanúgy, mint a lenti PIN-t. Lásd a részletes indoklást lejjebb. */
 export async function login(usssId, code) {
-  // TODO backend: cserélje le egy /auth/login API hívásra.
   const trimmedId = usssId.trim();
+  if (live.mode === "live") {
+    // Szerveroldali ellenőrzés: a kódok listája el sem jut a böngészőbe.
+    const r = await liveLogin(trimmedId, code.trim());
+    if (!r.ok || r.requiresPin) return { ...r, session: { usssId: SUPER_ADMIN_ID, code: code.trim() } };
+    storeLiveSession(r.session);
+    return { ok: true, session: r.session };
+  }
   if (trimmedId.toUpperCase() === SUPER_ADMIN_ID.toUpperCase()) {
     if (!hasSuperAdminCode()) {
       return { ok: false, needsActivation: true };
@@ -59,6 +66,22 @@ export async function login(usssId, code) {
   sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
   return { ok: true, session };
 }
+
+export function storeLiveSession(u) {
+  const prev = currentSession();
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ usssId: u.usssId, role: u.role, sections: u.sections || [], name: u.name, loginAt: prev?.loginAt || new Date().toISOString() }));
+}
+export async function livePin(session, pin) {
+  const r = await liveLogin(session.usssId, session.code, pin);
+  if (r.ok && r.session) storeLiveSession(r.session);
+  return r;
+}
+export async function activateLive(setup, code, pin) {
+  const r = await liveActivate(setup, code, pin);
+  if (r.ok) storeLiveSession(r.session);
+  return r;
+}
+export const liveMode = () => live.mode === "live";
 
 export function finalizeLogin(session) {
   sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
@@ -118,6 +141,7 @@ export function clearSuperAdminCode() {
 }
 
 export function logout() {
+  liveLogout();
   sessionStorage.removeItem(SESSION_KEY);
 }
 

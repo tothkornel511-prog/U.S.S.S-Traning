@@ -2,7 +2,8 @@
    U.S.S.S. ELITE TRAINING SYSTEM — UI SEGÉDFÜGGVÉNYEK
    ========================================================================== */
 
-import { getBrandingOverride } from "./store.js?v=87";
+import { getBrandingOverride } from "./store.js?v=88";
+import { token as liveToken } from "./live.js?v=1";
 
 /* Fájlfeltöltés a GitHub repóba egy Cloudflare Worker proxin keresztül,
    ahelyett hogy a fájl base64-ként a localStorage-ban végezné (ami az 5 MB-os
@@ -26,7 +27,7 @@ export async function uploadFileToGitHub(file) {
   const contentBase64 = await fileToBase64(file);
   const res = await fetch(GITHUB_UPLOAD_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Worker-Secret": GITHUB_UPLOAD_SECRET },
+    headers: { "Content-Type": "application/json", "X-Worker-Secret": GITHUB_UPLOAD_SECRET, ...(liveToken() ? { "X-Session": liveToken() } : {}) },
     body: JSON.stringify({ filename: file.name, contentBase64 }),
   });
   if (!res.ok) throw new Error(await res.text().catch(() => res.statusText));
