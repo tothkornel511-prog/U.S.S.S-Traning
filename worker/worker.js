@@ -222,12 +222,14 @@ export class UsssCenter {
       try { this.docs.set(name, JSON.parse(s)); } catch { /* sérült darab: a dokumentum hiányzónak számít */ }
     }
     // Az állomány a repóban lévő friss névsorból indul; a többit a Super Admin böngészője tölti fel.
-    if (!this.docs.has("personnel")) {
-      try {
-        const r = await fetch(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/data/personnel.json`);
-        if (r.ok) { const v = await r.json(); if (Array.isArray(v) && v.length) await this.save("personnel", v); }
-      } catch { /* majd a Super Admin böngészője */ }
-    }
+    if (!this.docs.has("personnel")) await this.freshRoster();
+  }
+
+  async freshRoster() {
+    try {
+      const r = await fetch(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/data/personnel.json`, { cf: { cacheTtl: 0 } });
+      if (r.ok) { const v = await r.json(); if (Array.isArray(v) && v.length) await this.save("personnel", v); }
+    } catch { /* majd a Super Admin böngészője */ }
   }
 
   async save(name, value) {
@@ -305,6 +307,8 @@ export class UsssCenter {
     if ((await sha(String(b.setup || "").trim())) !== (await sha(setup.trim()))) { this.fail(k); return { ok: false, error: "Hibás aktiváló kód." }; }
     const code = String(b.code || "").trim(), pin = String(b.pin || "");
     if (code.length < 6 || pin.length < 4) return { ok: false, error: "A kód legalább 6, a PIN legalább 4 karakter legyen." };
+    // Csak a legelső aktiváláskor: a korábban eltett névsor elavult lehet. Későbbi kódcserénél az élő adathoz nem nyúl.
+    if (!(await this.state.storage.get("super"))) await this.freshRoster();
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)).buffer);
     await this.state.storage.put("super", { salt, code: await slowHash(code, salt), pin: await slowHash(pin, salt) });
     return this.newSession(SUPER_ADMIN_ID);
