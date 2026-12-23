@@ -2,12 +2,12 @@ import {
   getTrainingPlans, getTrainingPlan, createTrainingPlan, updateTrainingPlan, deleteTrainingPlan,
   linkTrainingPlanProtocol, PLAN_STATUSES, getPersonnel, allModulesFlat, moduleByCode,
   MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS_PER_PLAN, ALLOWED_ATTACHMENT_EXT,
-} from "../store.js?v=88";
-import { hasRole, actorLabel } from "../auth.js?v=24";
-import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal, applyBranding, previewAttachment, uploadFileToGitHub } from "../utils.js?v=32";
-import { navigate } from "../router.js?v=20";
-import { openProtocolForm } from "./protocols.js?v=60";
-import { trainingNeeds, makeTraining, busyAt } from "../ops/model.js?v=1";
+} from "../store.js?v=105";
+import { hasRole, actorLabel } from "../auth.js?v=105";
+import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal, applyBranding, previewAttachment, uploadFileToGitHub } from "../utils.js?v=105";
+import { navigate } from "../router.js?v=105";
+import { openProtocolForm } from "./protocols.js?v=105";
+import { trainingNeeds, makeTraining, busyAt, canTeach, teachers } from "../ops/model.js?v=105";
 
 /* Program: soronként "perc – mi történik"; az időpontokat a kezdésből számolja. */
 const programText = (p) => (p || []).map((x) => `${x.min} – ${x.text}`).join("\n");
@@ -239,6 +239,8 @@ function openPlanForm(allModules, existing = null) {
     e.preventDefault();
     const title = document.getElementById("pl-title").value.trim();
     if (!title) return toast("Adjon meg egy címet.", "warn");
+    const who = document.getElementById("pl-instructor").value, bad = who ? canTeach(personnel.find((p) => p.name === who), selectedModules) : [];
+    if (bad.length && (who !== existing?.instructor || selectedModules.join() !== (existing?.moduleCodes || []).join())) return toast(`${who} nem oktathatja: ${bad.join(", ")}. Jogosult: ${[...new Set(bad.flatMap((c) => teachers(c).filter((t) => t.ok).map((t) => t.name)))].join(", ") || "még senki, vegyél fel oktatót"}.`, "warn");
     const data = {
       title,
       moduleCodes: selectedModules,

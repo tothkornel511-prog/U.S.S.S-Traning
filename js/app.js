@@ -2,31 +2,30 @@
    U.S.S.S. ELITE TRAINING SYSTEM — APP ENTRY
    ========================================================================== */
 
-import { seedIfNeeded, globalSearch, getCustomCss, SECTIONS, syncSharedDataFromGithub } from "./store.js?v=88";
-import { isAuthenticated, currentSession, logout, hasSection, isSuperAdmin, ROLES, storeLiveSession } from "./auth.js?v=24";
-import { live, probe, connect, onLive, token as liveToken } from "./live.js?v=1";
-import { mountArgus } from "./argus-dock.js?v=1";
-import { registerRoute, resolve, startRouter, navigate, currentPath } from "./router.js?v=20";
-import { esc, sealMark, closeModal, applyBranding, toast } from "./utils.js?v=32";
-import { renderLogin } from "./pages/login.js?v=60";
-import { renderDashboard } from "./pages/dashboard.js?v=60";
-import { renderPersonnelList } from "./pages/personnel.js?v=60";
-import { renderProfile } from "./pages/profile.js?v=60";
-import { renderMatrix } from "./pages/matrix.js?v=60";
-import { renderInstructors } from "./pages/instructors.js?v=60";
-import { renderProtocolsList, renderProtocolDetail } from "./pages/protocols.js?v=60";
-import { renderTrainingPlansList, renderTrainingPlanDetail } from "./pages/plans.js?v=60";
-import { renderLocationsList, renderLocationDetail } from "./pages/locations.js?v=60";
-import { renderMapPage } from "./pages/map.js?v=60";
-import { renderRecruitmentHub, renderApplicantDetail } from "./pages/recruitment.js?v=60";
-import { renderExamList, renderExamDetail } from "./pages/exam.js?v=60";
-import { renderAdmin } from "./pages/admin.js?v=60";
-import { renderOperations } from "./pages/operations.js?v=60";
-import { renderReadiness } from "./pages/readiness.js?v=60";
-import { renderInvestigationList, renderInvestigationDetail } from "./pages/investigations.js?v=60";
-import { renderCovertOpList, renderCovertOpDetail } from "./pages/covert-ops.js?v=60";
-import { renderChannelsCategories, renderChannelsCategory, renderChannelsDoc } from "./pages/channels.js?v=60";
-import { renderTrainingCenterCategories, renderTrainingCenterCategory } from "./pages/training-center.js?v=60";
+import { seedIfNeeded, globalSearch, getCustomCss, SECTIONS, syncSharedDataFromGithub } from "./store.js?v=105";
+import { isAuthenticated, currentSession, logout, hasSection, isSuperAdmin, ROLES, storeLiveSession } from "./auth.js?v=105";
+import { live, probe, connect, onLive, poke, token as liveToken } from "./live.js?v=105";
+import { mountArgus } from "./argus-dock.js?v=105";
+import { registerRoute, resolve, startRouter, navigate, currentPath, solo, openWindow } from "./router.js?v=105";
+import { esc, sealMark, closeModal, applyBranding, toast } from "./utils.js?v=105";
+import { renderLogin } from "./pages/login.js?v=105";
+import { renderDashboard } from "./pages/dashboard.js?v=105";
+import { renderPersonnelList } from "./pages/personnel.js?v=105";
+import { renderProfile } from "./pages/profile.js?v=105";
+import { renderMatrix } from "./pages/matrix.js?v=105";
+import { renderInstructors } from "./pages/instructors.js?v=105";
+import { renderProtocolsList, renderProtocolDetail } from "./pages/protocols.js?v=105";
+import { renderTrainingPlansList, renderTrainingPlanDetail } from "./pages/plans.js?v=105";
+import { renderLocationsList, renderLocationDetail } from "./pages/locations.js?v=105";
+import { renderRecruitmentHub, renderApplicantDetail } from "./pages/recruitment.js?v=105";
+import { renderExamList, renderExamDetail } from "./pages/exam.js?v=105";
+import { renderAdmin } from "./pages/admin.js?v=105";
+import { renderOperations } from "./pages/operations.js?v=105";
+import { renderReadiness } from "./pages/readiness.js?v=105";
+import { renderInvestigationList, renderInvestigationDetail } from "./pages/investigations.js?v=105";
+import { renderCovertOpList, renderCovertOpDetail } from "./pages/covert-ops.js?v=105";
+import { renderChannelsCategories, renderChannelsCategory, renderChannelsDoc } from "./pages/channels.js?v=105";
+import { renderTrainingCenterCategories, renderTrainingCenterCategory } from "./pages/training-center.js?v=105";
 
 seedIfNeeded();
 applyCustomCss();
@@ -71,8 +70,8 @@ function pageTitleFor(path) {
   if (path.startsWith("/training-center/")) return { crumb: "Training Center", title: "Kategória" };
   if (path.startsWith("/command")) return { crumb: "Művelet és AI", title: "Műveleti központ" };
   if (path.startsWith("/sso")) return { crumb: "Művelet és AI", title: "SSO – State Special Operations" };
-  if (path.startsWith("/ai")) return { crumb: "Művelet és AI", title: "ARGUS AI-parancsnok" };
-  if (path.startsWith("/map")) return { crumb: "Objektumok", title: "Térkép" };
+  if (path.startsWith("/ai")) return { crumb: "Művelet és AI", title: "PRAETOR AI-parancsnok" };
+  if (path.startsWith("/map")) return { crumb: "Művelet és AI", title: "Művelettervező" };
   const flat = NAV.flatMap((g) => g.items);
   const found = flat.find((i) => i.path === path);
   return found ? { crumb: found.label, title: found.label } : { crumb: "", title: "U.S.S.S." };
@@ -84,6 +83,7 @@ function classificationRibbon(text) {
 
 function renderShell() {
   const session = currentSession();
+  document.body.classList.toggle("solo", solo);
   root.innerHTML = `
     ${classificationRibbon(`U.S.S.S. // RESTRICTED SYSTEM — ${ROLES[session.role]?.label || session.role} CLEARANCE // ${session.usssId}`)}
     <div class="app-shell">
@@ -116,6 +116,7 @@ function renderShell() {
             <input id="global-search" type="text" placeholder="Keresés: név, USSS ID, modul, jegyzőkönyv, helyszín…" autocomplete="off" />
             <div id="search-results" style="display:none;"></div>
           </div>
+          <button class="win-btn" id="win-btn">${solo ? "Teljes menü" : "Külön ablak"}</button>
           <span class="live-pill" id="live-pill"></span>
         </header>
         <main class="content" id="content"></main>
@@ -132,10 +133,15 @@ function renderShell() {
     logout();
     boot();
   });
+  const pop = (path) => { if (!openWindow(path)) toast("A böngésző letiltotta az új ablakot. A címsor jobb szélén engedélyezheted.", "warn"); };
+  document.getElementById("win-btn").addEventListener("click", () => { if (solo) window.location.href = `${window.location.pathname}#${currentPath()}`; else pop(currentPath()); });
+  document.getElementById("nav-root").addEventListener("click", (e) => { const b = e.target.closest("[data-win]"); if (b) { e.preventDefault(); e.stopPropagation(); pop(b.dataset.win); } });
   document.getElementById("menu-toggle").addEventListener("click", () => {
     document.getElementById("sidebar").classList.toggle("open");
   });
 
+  // Telefonon a menü választás után vagy mellé koppintva becsukódik.
+  root.onclick = (e) => { const s = document.getElementById("sidebar"); if (s?.classList.contains("open") && !e.target.closest("#menu-toggle") && (!s.contains(e.target) || e.target.closest(".nav-link"))) s.classList.remove("open"); };
   const searchInput = document.getElementById("global-search");
   const searchResults = document.getElementById("search-results");
   searchInput.addEventListener("input", () => {
@@ -189,9 +195,9 @@ function renderNav() {
       <div class="nav-group">
         <div class="nav-group-label">${esc(group.group)}</div>
         ${items.map((i) => `
-          <a href="#${i.path}" class="nav-link ${(path === i.path || path.startsWith(i.path + "/")) ? "active" : ""}">
+          <div class="nav-row"><a href="#${i.path}" class="nav-link ${(path === i.path || path.startsWith(i.path + "/")) ? "active" : ""}">
             <span class="ic">${i.icon}</span>${esc(i.label)}
-          </a>`).join("")}
+          </a><button class="nav-win" data-win="${i.path}" title="Megnyitás külön ablakban" aria-label="${esc(i.label)} külön ablakban">↗</button></div>`).join("")}
       </div>`;
   }).join("") + (isSuperAdmin() ? `
       <div class="nav-group">
@@ -224,8 +230,6 @@ registerRoute("/exam", () => renderExamList(document.getElementById("content")))
 registerRoute("/exam/:id", (p) => renderExamDetail(document.getElementById("content"), p.id));
 registerRoute("/locations", () => renderLocationsList(document.getElementById("content")));
 registerRoute("/locations/:id", (p) => renderLocationDetail(document.getElementById("content"), p.id));
-registerRoute("/map", () => renderMapPage(document.getElementById("content")));
-registerRoute("/map/:mapId", (p) => renderMapPage(document.getElementById("content"), p.mapId));
 registerRoute("/admin", () => renderAdmin(document.getElementById("content")));
 registerRoute("/readiness", () => renderReadiness(document.getElementById("content")));
 registerRoute("/operations/:type", (p) => renderOperations(document.getElementById("content"), p.type));
@@ -249,10 +253,12 @@ const lazy = (file, fn) => (p) => {
     box.innerHTML = `<div class="empty-state"><h3>Nem sikerült betölteni az oldalt</h3><p>Frissítsd a böngészőt, és próbáld újra.</p></div>`;
   });
 };
-registerRoute("/command", lazy("./pages/command.js?v=1", "renderCommand"));
-registerRoute("/command/:id", lazy("./pages/command.js?v=1", "renderCommand"));
-registerRoute("/sso", lazy("./pages/sso.js?v=1", "renderSso"));
-registerRoute("/ai", lazy("./pages/ai.js?v=1", "renderAi"));
+registerRoute("/command", lazy("./pages/command.js?v=105", "renderCommand"));
+registerRoute("/command/:id", lazy("./pages/command.js?v=105", "renderCommand"));
+registerRoute("/map", lazy("./pages/map.js?v=105", "renderMapPage"));
+registerRoute("/map/:id", lazy("./pages/map.js?v=105", "renderMapPage"));
+registerRoute("/sso", lazy("./pages/sso.js?v=105", "renderSso"));
+registerRoute("/ai", lazy("./pages/ai.js?v=105", "renderAi"));
 
 /* Az útvonal első (operations esetén első két) szegmenséből számolja ki,
    melyik "szoba" felel meg neki — ugyanaz az id, mint a SECTIONS-ban. */
@@ -312,7 +318,7 @@ const busy = () => {
   const a = document.activeElement;
   return !!document.getElementById("modal-overlay") || (a && document.getElementById("content")?.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
 };
-const ownRefresh = () => /^\/(command|sso|ai)/.test(currentPath());
+const ownRefresh = () => /^\/(command|sso|ai|map)/.test(currentPath());
 onLive((type, data) => {
   if (type === "state") livePill();
   if (type === "session") { storeLiveSession(data); if (document.getElementById("nav-root")) renderNav(); }
@@ -342,8 +348,10 @@ setInterval(() => {
   } else await syncSharedDataFromGithub();
   boot();
 })();
-window.addEventListener("storage", () => {
-  if (isAuthenticated()) onRouteChange();
+/* Ugyanennek a böngészőnek egy másik ablaka mentett: ez az ablak is frissül, a térkép helyzete megmarad. */
+window.addEventListener("storage", (e) => {
+  if (!isAuthenticated() || live.mode === "live" || !e.key?.startsWith("usss_ets_v7_") || e.key.endsWith("audit_log")) return;
+  poke([e.key.slice(12)]);
 });
 
 /* Globális gyorsbillentyűk: "/" a kereséshez, Esc a modál/keresés záráshoz. */

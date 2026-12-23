@@ -202,15 +202,15 @@ export const MAPS = [
 /* Körzet-feliratok a Térkép oldalon. Kezdeti, hozzávetőleges pozíciók —
    admin/training a Térkép oldalon a térképre kattintva pontosíthatja. */
 export const DISTRICTS = [
-  { id: "D-001", map: "los-santos", name: "Downtown",       x: 51, y: 78 },
-  { id: "D-002", map: "los-santos", name: "Vinewood",       x: 47, y: 72 },
-  { id: "D-003", map: "los-santos", name: "Rockford Hills", x: 44, y: 75 },
-  { id: "D-004", map: "los-santos", name: "Del Perro",      x: 38, y: 76 },
-  { id: "D-005", map: "los-santos", name: "La Mesa",        x: 55, y: 76 },
-  { id: "D-006", map: "los-santos", name: "Sandy Shores",   x: 62, y: 45 },
-  { id: "D-007", map: "los-santos", name: "Paleto Bay",     x: 55, y: 15 },
-  { id: "D-008", map: "los-santos", name: "Grapeseed",      x: 66, y: 22 },
-  { id: "D-009", map: "los-santos", name: "Chumash",        x: 20, y: 55 },
+  { id: "D-001", map: "los-santos", name: "Downtown",       x: 44.93, y: 74.91 },
+  { id: "D-002", map: "los-santos", name: "Vinewood",       x: 46.39, y: 65.92 },
+  { id: "D-003", map: "los-santos", name: "Rockford Hills", x: 35.39, y: 69.76 },
+  { id: "D-004", map: "los-santos", name: "Del Perro",      x: 25.86, y: 71.64 },
+  { id: "D-005", map: "los-santos", name: "La Mesa",        x: 52.78, y: 77.94 },
+  { id: "D-006", map: "los-santos", name: "Sandy Shores",   x: 63.44, y: 37.46 },
+  { id: "D-007", map: "los-santos", name: "Paleto Bay",     x: 41.56, y: 15.8 },
+  { id: "D-008", map: "los-santos", name: "Grapeseed",      x: 65.12, y: 27.65 },
+  { id: "D-009", map: "los-santos", name: "Chumash",        x: 7.91, y: 59.54 },
 ];
 
 export const PROTECTED_LOCATIONS = [
@@ -221,11 +221,11 @@ export const PROTECTED_LOCATIONS = [
     map: "los-santos",
     description: "Az önkormányzat és a kormányzati vezetés elsődleges székhelye. Fokozott U.S.S.S. jelenlét.",
     image: "",
-    x: 52, y: 46,
+    x: 37.13, y: 69.39,
     entrances: [
-      { name: "Főbejárat", x: 51, y: 44 },
-      { name: "Személyzeti bejárat", x: 55, y: 47 },
-      { name: "Járműbejárat", x: 49, y: 49 },
+      { name: "Főbejárat", x: 37.01, y: 69.15 },
+      { name: "Személyzeti bejárat", x: 37.49, y: 69.51 },
+      { name: "Járműbejárat", x: 36.77, y: 69.75 },
     ],
     updatedBy: "USSS-004",
     updatedAt: "2026-08-10T10:00:00.000Z",
@@ -237,10 +237,10 @@ export const PROTECTED_LOCATIONS = [
     map: "los-santos",
     description: "Kiemelt egészségügyi intézmény, sérült tisztviselők és VIP ellátása.",
     image: "",
-    x: 46, y: 58,
+    x: 46.61, y: 72.5,
     entrances: [
-      { name: "Főbejárat", x: 46, y: 56 },
-      { name: "Mentőbejárat", x: 48, y: 60 },
+      { name: "Főbejárat", x: 46.61, y: 72.26 },
+      { name: "Mentőbejárat", x: 46.85, y: 72.74 },
     ],
     updatedBy: "USSS-80",
     updatedAt: "2026-08-05T14:30:00.000Z",

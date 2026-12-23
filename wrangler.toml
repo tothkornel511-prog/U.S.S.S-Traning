@@ -26,6 +26,10 @@ class_name = "UsssCenter"
 tag = "v1"
 new_sqlite_classes = ["UsssCenter"]
 
+# Ingyenes, kulcs nélküli AI (Workers AI) – PRAETOR alapértelmezett gondolkodó modellje.
+[ai]
+binding = "AI"
+
 # Titkok, amiket a Cloudflare felületén kell felvenni (Settings → Variables and
 # Secrets → Add → típus: Secret). Ide SOHA ne írd be az értéküket:
 #   SETUP_CODE         – a Super Admin fiók első aktiválásához, te találod ki

@@ -18,9 +18,10 @@
    képzési dokumentum ezeket EGY modulként kezeli, két követelményszinttel.
    Itt ezért egy közös, virtuális kulccsal (H/I/J) jelenik meg egyetlen
    sorként — a két szint csak jegyzetként szerepel alatta. */
-import { getModuleInstructor, setModuleInstructor, getInstructors, getInstructor, getInstructorsForModule, createInstructor, updateInstructor, deleteInstructor, moduleByCode, levelLabel } from "../store.js?v=88";
-import { hasRole, actorLabel } from "../auth.js?v=24";
-import { esc, toast, openModal, closeModal, applyBranding } from "../utils.js?v=32";
+import { ref, getModuleInstructor, setModuleInstructor, getInstructors, getInstructor, getInstructorsForModule, createInstructor, updateInstructor, deleteInstructor, moduleByCode, levelLabel } from "../store.js?v=105";
+import { teachers } from "../ops/model.js?v=105";
+import { hasRole, actorLabel } from "../auth.js?v=105";
+import { esc, toast, openModal, closeModal, applyBranding } from "../utils.js?v=105";
 
 /* Ezek a kódok maradnak szabad szöveges mezők, kikerülve a nyilvántartás
    jelölőnégyzetes rendszeréből. */
@@ -82,6 +83,16 @@ function registryEntries(g) {
   return groupEntries(g).filter((e) => !FREE_TEXT_CODES.includes(e.key));
 }
 
+/* Ki oktathat? Egy táblában: kinek van joga, mihez, és ki az, akinek már nincs. */
+function whoCanTeach() {
+  const codes = ref.MODULES.map((m) => m.code), map = new Map(), none = [];
+  codes.forEach((c) => { const t = teachers(c); if (!t.some((x) => x.ok)) none.push(c); t.forEach((x) => { const k = map.get(x.name) || { ...x, codes: [] }; k.codes.push(c); map.set(x.name, k); }); });
+  const rows = [...map.values()].sort((a, b) => b.ok - a.ok || b.codes.length - a.codes.length);
+  return `<div class="card ins-who"><div class="card-title mb-1">Ki oktathat?</div><p class="text-mid small mb-2">Egy modult csak az oktathat és vizsgáztathat, akinél mindkettő igaz: az Oktatói nyilvántartásban ahhoz a modulhoz fel van véve, és a jelenlegi állomány aktív tagja. Az LSNTA-modult az LSNTA vezetője is oktathatja. Aki kikerül az állományból, annak az oktatói joga is megszűnik.</p>
+    <div class="table-wrap"><table><thead><tr><th>Név</th><th>Oktathat?</th><th>Modulok</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.name)}</td><td><span class="badge ${r.ok ? "badge-green" : "badge-red"}">${r.ok ? "Igen" : "Nem"}</span> <span class="text-low small">${esc(r.why)}</span></td><td>${r.codes.length === codes.length ? "Mind" : esc(r.codes.join(", "))}</td></tr>`).join("")}</tbody></table></div>
+    ${none.length ? `<p class="small mt-1">Nincs jogosult oktatója: <b>${esc(none.join(", "))}</b></p>` : ""}</div>`;
+}
+
 export function renderInstructors(container) {
   const canEdit = hasRole("TRAINING");
   draw();
@@ -99,6 +110,7 @@ export function renderInstructors(container) {
       <datalist id="${INSTRUCTOR_OPTIONS_ID}">
         ${instructors.map((i) => `<option value="${esc(i.name)}"></option>`).join("")}
       </datalist>
+      ${whoCanTeach()}
       <div class="ins-groups">
         ${GROUP_DEFS.map((g) => renderGroup(g)).join("")}
       </div>

@@ -6,12 +6,12 @@
    de a hívási felület kompatibilis egy async átalakítással).
    ========================================================================== */
 
-import { bindStore, changed as liveChanged, isLive } from "./live.js?v=1";
+import { bindStore, changed as liveChanged, isLive } from "./live.js?v=105";
 import {
   LEVELS, SERVICE_STATUSES, POSITIONS, MODULES, LEVEL_MODULE_ORDER,
   PERSONNEL, ACCESS_CODES, PROTECTED_LOCATIONS, AUDIT_LOG_SEED, MAPS, DISTRICTS,
   RECRUITMENT_QUESTIONS, EXAM_QUESTIONS, EXAM_CATEGORIES, EXAM_CATEGORY_CRITERIA, RANK_ORDER,
-} from "./data.js?v=31";
+} from "./data.js?v=105";
 
 /* v7: Roxwood/Cayo Perico eltávolítva, csak Los Santos térkép maradt. */
 const NS = "usss_ets_v7_";
@@ -518,8 +518,9 @@ export const ref = { LEVELS, SERVICE_STATUSES, MODULES, LEVEL_MODULE_ORDER, MAPS
 export const SECTIONS = [
   { id: "dashboard", label: "Vezérlőpult", icon: "◈", group: "Áttekintés" },
   { id: "command", label: "Műveleti központ", icon: "⌖", group: "Művelet és AI" },
+  { id: "map", label: "Művelettervező", icon: "⛶", group: "Művelet és AI" },
   { id: "sso", label: "SSO különleges egység", icon: "✦", group: "Művelet és AI" },
-  { id: "ai", label: "ARGUS AI-parancsnok", icon: "◎", group: "Művelet és AI" },
+  { id: "ai", label: "PRAETOR AI-parancsnok", icon: "◎", group: "Művelet és AI" },
   { id: "personnel", label: "Állomány", icon: "☰", group: "Állomány & Képzés" },
   { id: "matrix", label: "Kiképzési Áttekintés", icon: "▦", group: "Állomány & Képzés" },
   { id: "instructors", label: "Oktatók", icon: "🎖", group: "Állomány & Képzés" },
@@ -527,7 +528,6 @@ export const SECTIONS = [
   { id: "protocols", label: "Jegyzőkönyvek", icon: "▤", group: "Állomány & Képzés" },
   { id: "recruitment", label: "Felvételi", icon: "✎", group: "Állomány & Képzés" },
   { id: "locations", label: "Védett helyszínek", icon: "◆", group: "Objektumok" },
-  { id: "map", label: "Térkép", icon: "⛶", group: "Objektumok" },
   { id: "readiness", label: "Készültségi rendszer", icon: "◉", group: "Vezetői irányítás" },
   { id: "operations/reports", label: "Jelentések", icon: "▤", group: "Parancsnoki Központ" },
   { id: "operations/events", label: "Események", icon: "◈", group: "Parancsnoki Központ" },
@@ -1081,8 +1081,11 @@ export function linkTrainingPlanProtocol(id, protocolId, actorLabel) {
 }
 
 /* ---------- Protected locations ----------------------------------------*/
+/* A régi alapadatok helye csak becslés volt. Amit azóta senki nem mozdított el, az a valódi helyére kerül. */
+const OLD_POS = {"D-001": [51, 78], "D-002": [47, 72], "D-003": [44, 75], "D-004": [38, 76], "D-005": [55, 76], "D-006": [62, 45], "D-007": [55, 15], "D-008": [66, 22], "D-009": [20, 55], "LOC-001": [52, 46], "LOC-002": [46, 58]};
+const placed = (o, seed) => { const p = OLD_POS[o.id], s = p && o.x === p[0] && o.y === p[1] && seed.find((k) => k.id === o.id); return s ? { ...o, x: s.x, y: s.y, ...(s.entrances && { entrances: (o.entrances || []).map((e) => { const q = s.entrances.find((k) => k.name === e.name); return q ? { ...e, x: q.x, y: q.y } : e; }) }) } : o; };
 export function getLocations() {
-  return read(KEYS.locations, []);
+  return read(KEYS.locations, []).map((l) => placed(l, PROTECTED_LOCATIONS));
 }
 export function getLocation(id) {
   return getLocations().find((l) => l.id === id);
@@ -1112,7 +1115,7 @@ export function locationsForMap(mapId) {
 
 /* ---------- Körzet-feliratok a Térkép oldalhoz --------------------------*/
 export function getDistricts() {
-  return read(KEYS.districts, []);
+  return read(KEYS.districts, []).map((d) => placed(d, DISTRICTS));
 }
 export function districtsForMap(mapId) {
   return getDistricts().filter((d) => d.map === mapId);

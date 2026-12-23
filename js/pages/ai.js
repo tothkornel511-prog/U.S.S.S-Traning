@@ -1,13 +1,13 @@
-/* ARGUS nagy kijelző: minden felirata élő adat, és ARGUS maga is átírhatja (kijelzo eszköz). */
-import { esc } from "../utils.js?v=32";
-import { currentSession, hasSection, ROLES } from "../auth.js?v=24";
-import { live, ping, onLive } from "../live.js?v=1";
-import { argus, onArgus } from "../argus/engine.js?v=1";
-import { hud } from "../argus/hud.js?v=1";
-import { mountChat, STATE } from "../argus/chat.js?v=1";
-import { plans, units, UNIT, mainRoute, elapsed } from "../ops/model.js?v=1";
-import { state as sso, ALERT } from "../ops/sso.js?v=1";
-import { toUV } from "../ops/geo.js?v=1";
+/* PRAETOR nagy kijelző: minden felirata élő adat, és PRAETOR maga is átírhatja (kijelzo eszköz). */
+import { esc } from "../utils.js?v=105";
+import { currentSession, hasSection, ROLES } from "../auth.js?v=105";
+import { live, ping, onLive } from "../live.js?v=105";
+import { argus, onArgus, CORE } from "../argus/engine.js?v=105";
+import { hud } from "../argus/hud.js?v=105";
+import { mountChat, STATE } from "../argus/chat.js?v=105";
+import { plans, units, UNIT, mainRoute, elapsed } from "../ops/model.js?v=105";
+import { state as sso, ALERT } from "../ops/sso.js?v=105";
+import { toUV } from "../ops/geo.js?v=105";
 const C = { zold: "#46e04a", arany: "#ffb83e", piros: "#ff5a4d", kek: "#5fb0ff", feher: "#d9dbe0" };
 const two = (n) => String(Math.floor(n)).padStart(2, "0"), up = (s) => `${two(s / 3600)}:${two((s / 60) % 60)}:${two(s % 60)}`;
 export function renderAi(box) {
@@ -24,10 +24,10 @@ export function renderAi(box) {
   const dl = (r) => r.slice(0, 9).map((x) => `<div><dt>${esc(x.nev)}</dt><dd style="color:${C[x.szin] || C.feher}">${esc(x.ertek)}</dd></div>`).join("");
   const sys = () => { const on = live.mode === "live", all = ops ? plans() : [], l = all.filter((p) => p.status === "ELO"), a = ALERT[sso().alert]; return [
     { nev: "Rendszer", ertek: argus.feed.some((f) => f.lvl === "hiba" && !f.key.startsWith("terv:")) ? "Riasztás" : "Működik", szin: argus.feed.some((f) => f.lvl === "hiba" && !f.key.startsWith("terv:")) ? "piros" : "zold" }, { nev: "Kapcsolat", ertek: !on ? "Helyi mód" : !live.connected ? "Újracsatlakozás" : live.rtt == null ? "Élő" : `Élő, ${live.rtt} ms`, szin: !on ? "arany" : live.connected ? "zold" : "piros" },
-    { nev: "AI-mag", ertek: argus.engine() === "claude" ? "Claude Opus 5.6" : "Beépített szabályok", szin: argus.engine() === "claude" ? "zold" : "arany" }, { nev: "Jogosultság", ertek: ROLES[s.role]?.label || s.role, szin: "feher" }, ...(on ? [{ nev: "Bent van", ertek: `${live.users.length} fő`, szin: "feher" }] : []),
+    { nev: "AI-mag", ertek: CORE[argus.engine()], szin: argus.engine() === "local" ? "arany" : "zold" }, { nev: "Jogosultság", ertek: ROLES[s.role]?.label || s.role, szin: "feher" }, ...(on ? [{ nev: "Bent van", ertek: `${live.users.length} fő`, szin: "feher" }] : []),
     ...(ops ? [{ nev: "Élő művelet", ertek: String(l.length), szin: l.length ? "arany" : "feher" }, { nev: "Terv", ertek: String(all.filter((p) => p.status === "TERV").length), szin: "feher" }] : []), ...(hasSection("sso") ? [{ nev: "SSO", ertek: a[0], szin: { NORMAL: "zold", EMELT: "arany", AZONNALI: "piros" }[sso().alert] }] : []), { nev: "Üzemidő", ertek: up((Date.now() - argus.started) / 1000), szin: "feher" }]; };
   const paint = () => {
-    const h = argus.hud, d = new Date(); set("hd-t", h.cim || "U.S. SECRET SERVICE"); set("hd-s", h.alcim || "ARGUS – MESTERSÉGES INTELLIGENCIA"); set("hd-c", `${s.usssId} // ${live.mode === "live" && live.connected ? "ÉLŐ KAPCSOLAT" : live.mode === "live" ? "NINCS KAPCSOLAT" : "HELYI MÓD"}`); set("hd-d", d.toLocaleString("hu-HU", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+    const h = argus.hud, d = new Date(); set("hd-t", h.cim || "U.S. SECRET SERVICE"); set("hd-s", h.alcim || "PRAETOR – MESTERSÉGES INTELLIGENCIA"); set("hd-c", `${s.usssId} // ${live.mode === "live" && live.connected ? "ÉLŐ KAPCSOLAT" : live.mode === "live" ? "NINCS KAPCSOLAT" : "HELYI MÓD"}`); set("hd-d", d.toLocaleString("hu-HU", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }));
     set("hd-lt", h.bal?.cim || "Rendszerállapot"); const r = dl(h.bal?.sorok?.length ? h.bal.sorok : sys()); if (r !== rows) { rows = r; $("hd-l").innerHTML = r; } set("hd-rt", h.jobb?.cim || "Beszélgetés"); const q = h.jobb ? dl(h.jobb.sorok) : ""; if (q !== rrows) { rrows = q; $("hd-r").innerHTML = q; }
     set("hd-st", STATE[argus.state]); root.dataset.s = argus.state; const last = argus.log.at(-1), t = argus.state === "listen" ? argus.partial || "" : h.kozep || (last && (last.role === "argus" || last.role === "alert") ? last.text : last?.role === "tool" ? `${last.text}…` : ""); set("hd-sub", t.length > 240 ? t.slice(0, 238) + "…" : t);
   };

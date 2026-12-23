@@ -1,5 +1,5 @@
 /* Terep, úthálózat, útvonaltervezés. Minden koordináta játékbeli méter. */
-import { CAL, HELY } from "./const.js?v=1";
+import { CAL, HELY } from "./const.js?v=105";
 
 const base = new URL("../../assets/maps/", import.meta.url);
 let T = null, R = null, loading = null;
@@ -19,6 +19,9 @@ export function loadGeo() {
     const nodes = []; for (let i = 0; i < r.n.length; i += 2) nodes.push([r.n[i], r.n[i + 1]]);
     const edges = r.e.map((e) => { const p = [nodes[e[0]]]; for (let i = 3; i < e.length; i += 2) p.push([e[i], e[i + 1]]); p.push(nodes[e[1]]); return { a: e[0], b: e[1], c: e[2], p, l: lineLength(p) }; });
     const adj = nodes.map(() => []); edges.forEach((e, i) => { adj[e.a].push(i); if (e.b !== e.a) adj[e.b].push(i); });
+    // Csak az összefüggő főhálózat számít: az elszigetelt útdarabokról sehová nem vezetne út.
+    const comp = new Int32Array(nodes.length).fill(-1), size = []; nodes.forEach((_, i) => { if (comp[i] >= 0) return; const st = [i]; comp[i] = size.length; let n = 0; while (st.length) { const v = st.pop(); n++; adj[v].forEach((k) => { const e = edges[k], w = e.a === v ? e.b : e.a; if (comp[w] < 0) { comp[w] = size.length; st.push(w); } }); } size.push(n); });
+    const main = size.indexOf(Math.max(...size)); edges.forEach((e) => { e.off = comp[e.a] !== main; });
     R = { nodes, edges, adj };
   }).catch((e) => { loading = null; throw e; }));
 }
@@ -38,6 +41,7 @@ const SPEED = [32, 20, 13];           // m/s: gyorsforgalmi, főút, mellékút
 function snap(q) {
   let best = null, bd = Infinity;
   R.edges.forEach((e, ei) => {
+    if (e.off) return;
     let run = 0;
     for (let i = 0; i < e.p.length - 1; i++) {
       const [x, y] = e.p[i], [u, v] = e.p[i + 1], dx = u - x, dy = v - y, l2 = dx * dx + dy * dy || 1;
@@ -106,10 +110,12 @@ export const circle = (c, r, n = 40) => Array.from({ length: n }, (_, i) => [c[0
 
 const plain = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 export { plain };
+/* Köznyelvi nevek: szó eleji egyezés, ékezet nélkül. A "gen" csak akkor számít, ha nincs mellette pontosabb helynév. */
+export const ALIAS = [["onkormanyzat", "Városháza"], ["kormanyzat", "Városháza"], ["kormanyepulet", "Városháza"], ["varoshaz", "Városháza"], ["feher haz", "Városháza"], ["city hall", "Városháza"], ["ems", "Pillbox Hill kórház", 1], ["mento", "Pillbox Hill kórház", 1], ["korhaz", "Pillbox Hill kórház", 1], ["pillbox", "Pillbox Hill kórház"], ["repter", "Los Santos repülőtér", 1], ["repulot", "Los Santos repülőtér", 1], ["lspd", "Mission Row rendőrség"], ["mission row", "Mission Row rendőrség"], ["rendorseg", "Mission Row rendőrség", 1], ["kapitanysag", "Mission Row rendőrség", 1], ["borton", "Bolingbroke börtön"], ["bolingbroke", "Bolingbroke börtön"], ["kikoto", "Kikötő"], ["dokk", "Kikötő"], ["kaszino", "Kaszinó"], ["casino", "Kaszinó"], ["paleto", "Paleto Bay rendőrség"], ["sandy", "Sandy Shores rendőrség"], ["sheriff", "Sandy Shores rendőrség", 1], ["seriff", "Sandy Shores rendőrség", 1], ["zancudo", "Fort Zancudo"], ["katonai bazis", "Fort Zancudo"], ["grapeseed", "Grapeseed"], ["chiliad", "Chiliad-hegy"], ["golf", "Golfklub"], ["egyetem", "Egyetem (ULSA)"], ["molo", "Del Perro móló"], ["bank", "Pacific Standard Bank", 1], ["fib", "FIB-épület"], ["mirror park", "Mirror Park"], ["humane", "Humane Labs"], ["davis", "Davis rendőrség"], ["vespucci", "Vespucci rendőrség"], ["legion", "Legion Square"], ["arena", "Maze Bank Arena"], ["stadion", "Maze Bank Arena"], ["vinewood", "Vinewood Bowl", 1], ["csillagvizsgal", "Csillagvizsgáló"], ["kortz", "Kortz Center"], ["muzeum", "Kortz Center"]];
 /* Helynév → koordináta; a ragozott alakot is megtalálja ("a kórházból", "városházáig"). */
 export function findPlace(text, extra = []) {
   const q = plain(text), xy = String(text).match(/(-?\d{1,5}(?:[.]\d+)?)\s*[,; ]\s*(-?\d{1,5}(?:[.]\d+)?)/);
-  if (xy) { const p = [+xy[1], +xy[2]]; if (inMap(p) && Math.abs(p[0]) + Math.abs(p[1]) > 60) return { name: `${Math.round(p[0])}; ${Math.round(p[1])}`, p }; }
+  if (xy) { const p = [+xy[1], +xy[2]]; if (inMap(p) && Math.abs(p[0]) + Math.abs(p[1]) > 60) return { name: `${nearestPlace(p).name} közelében`, p }; }
   let best = null, score = 0;
   [...extra.map((l) => [l.name, l.p[0], l.p[1], 1.2]), ...HELY.map((h) => [h[0], h[1], h[2], 1])].forEach(([name, x, y, w]) => {
     const words = plain(name).split(" ").filter((t) => t.length > 2); if (!words.length) return;
@@ -117,7 +123,9 @@ export function findPlace(text, extra = []) {
     const s = hit ? w * (hit / words.join("").length + hit / 40 + (q.includes(plain(name)) ? 1 : 0)) : 0;
     if (s > score) { score = s; best = { name, p: [x, y] }; }
   });
-  return score > .42 ? best : null;
+  if (score > .42) return best;
+  const a = ALIAS.filter(([k]) => ` ${q}`.includes(` ${k}`)).sort((x, y) => (x[2] || 0) - (y[2] || 0) || y[0].length - x[0].length)[0], h = a && HELY.find((x) => x[0] === a[1]);
+  return h ? { name: h[0], p: [h[1], h[2]] } : null;
 }
 export const nearestPlace = (p) => HELY.map((h) => ({ name: h[0], d: dist(p, [h[1], h[2]]) })).sort((a, b) => a.d - b.d)[0];
 export const hospitals = () => HELY.filter((h) => /kórház/i.test(h[0])).map((h) => ({ name: h[0], p: [h[1], h[2]] }));

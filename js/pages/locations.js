@@ -1,9 +1,8 @@
-import { getLocations, getLocation, upsertLocation, deleteLocation, ref, mapById } from "../store.js?v=88";
-import { hasRole, actorLabel } from "../auth.js?v=24";
-import { esc, fmtDateTime, toast, openModal, closeModal } from "../utils.js?v=32";
-import { navigate } from "../router.js?v=20";
-import { createPanZoomMap } from "../mapview.js?v=60";
-import { openOnMap } from "./map.js?v=60";
+import { getLocations, getLocation, upsertLocation, deleteLocation, ref, mapById } from "../store.js?v=105";
+import { hasRole, actorLabel } from "../auth.js?v=105";
+import { esc, fmtDateTime, toast, openModal, closeModal } from "../utils.js?v=105";
+import { navigate } from "../router.js?v=105";
+import { createPanZoomMap } from "../mapview.js?v=105";
 
 export function renderLocationsList(container) {
   const canEdit = hasRole("TRAINING");
@@ -82,7 +81,7 @@ export function renderLocationDetail(container, id) {
   ]);
   setTimeout(() => api.focus(loc.x, loc.y, 2), 60);
 
-  document.getElementById("open-on-map").addEventListener("click", () => openOnMap(loc.map || "los-santos", loc.id));
+  document.getElementById("open-on-map").addEventListener("click", () => navigate(`/map/hely-${loc.id}`));
   document.getElementById("edit-loc")?.addEventListener("click", () => openLocationForm(loc));
   document.getElementById("del-loc")?.addEventListener("click", () => {
     if (confirm(`Biztosan törli a(z) ${loc.name} helyszínt?`)) {

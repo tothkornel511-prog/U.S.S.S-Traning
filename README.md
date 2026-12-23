@@ -11,7 +11,10 @@ Nincs build-lépés: tiszta HTML/CSS/vanilla JS ES modulok.
 - **Műveleti központ** — műholdas és 3D-s térkép, útvonaltervezés, konvoj, beosztás,
   időrend, tartalékterv, élő vezetés parancsokkal és nyugtázással, kivetítő nézet
 - **SSO különleges egység** — készenlét, csoportok, képességek, bevetéstípusok
-- **ARGUS AI-parancsnok** — szóban és írásban is használható; műveletet, útvonalat és
+- **Művelettervező** — teljes képernyős tervezőtérkép: a térkép bármely pontjáról indítható
+  művelet, minden terv egy képen, védett helyszínek és körzetek rétegként
+- **Külön ablakok** — minden menüpont a ↗ gombbal saját ablakban nyílik, az ablakok együtt frissülnek
+- **PRAETOR AI-parancsnok** — szóban és írásban is használható; műveletet, útvonalat és
   kiképzést hoz létre, értékel, figyeli az élő műveletet, átírja a saját kijelzőjét
 
 - Kódos belépés (User ID + Access Code), 3 szerepkör: **Admin / Training / Viewer**
@@ -28,9 +31,7 @@ Nincs build-lépés: tiszta HTML/CSS/vanilla JS ES modulok.
 - **Oktatási jegyzőkönyvek** — automatikus azonosító (TR-2026-001…), résztvevők,
   amelyek a személyek képzési előzményébe is bekerülnek
 - **Védett helyszínek** — leírás, bejáratok, nagyítható/panozható térkép-előnézet
-- **Térkép** — külön oldal Los Santos / Roxwood / Cayo Perico térképekkel, az
-  összes regisztrált védett helyszínnel és szerkeszthető körzet-feliratokkal
-  (lásd `assets/maps/README.md` a térképképek feltöltéséhez)
+- **Oktatók** — „Ki oktathat?” táblázat: csak az, aki a modulhoz fel van véve és az állomány aktív tagja
 - **Adminisztráció** — hozzáférés-kezelés, kódgenerálás, audit log
 
 Elméleti vizsgánál **80% alatt a modul nem számít teljesítettnek** — a
@@ -86,8 +87,9 @@ Aktiválás a Cloudflare felületén (Worker → Settings → Variables and Secr
 Secret). **Az értékek soha ne kerüljenek ebbe a repóba:**
 
 1. `SETUP_CODE` — te találod ki, a Super Admin első aktiválásához kell
-2. `ANTHROPIC_API_KEY` — az ARGUS Claude-alapú gondolkodásához; nélküle a beépített
-   szabályok válaszolnak
+2. `ANTHROPIC_API_KEY` — nem kötelező. Nélküle a PRAETOR a Cloudflare Workers AI ingyenes
+   napi keretéből gondolkodik (az `[ai]` kötés a `wrangler.toml`-ban van, kulcs nem kell);
+   ha a keret elfogy, a beépített szabályok válaszolnak
 3. Lépj be USSS-118-ként, add meg a `SETUP_CODE`-ot, majd az új kódot és PIN-t
 4. Az Adminisztráció → Hozzáférések oldalon adj kódot a többieknek
 

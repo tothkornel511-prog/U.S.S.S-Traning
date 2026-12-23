@@ -2,8 +2,8 @@
    U.S.S.S. ELITE TRAINING SYSTEM — UI SEGÉDFÜGGVÉNYEK
    ========================================================================== */
 
-import { getBrandingOverride } from "./store.js?v=88";
-import { token as liveToken } from "./live.js?v=1";
+import { getBrandingOverride } from "./store.js?v=105";
+import { token as liveToken } from "./live.js?v=105";
 
 /* Fájlfeltöltés a GitHub repóba egy Cloudflare Worker proxin keresztül,
    ahelyett hogy a fájl base64-ként a localStorage-ban végezné (ami az 5 MB-os

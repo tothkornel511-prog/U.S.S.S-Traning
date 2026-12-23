@@ -1,9 +1,9 @@
 /* Műveletek adatmodellje: tervek, élő vezetés, egységek, parancsok, napló, értékelés, tervkészítés.
    Mind a kezelőfelület, mind az AI-parancsnok ezeken a függvényeken keresztül dolgozik. */
-import { readDoc, writeDoc, newId, getPersonnel, getLocations, createTrainingPlan, getTrainingPlans, moduleByCode, logAudit, THEORY_PASS_THRESHOLD } from "../store.js?v=88";
-import { actorLabel, currentSession } from "../auth.js?v=24";
-import { AUTO, KSAB, HELY, UTV, JEL } from "./const.js?v=1";
-import { route, twoRoutes, lineLength, dist, fmtDist, fmtTime, nearestHospital, nearestPlace, heightAt, circle, findPlace, fromPct, plain, roads } from "./geo.js?v=1";
+import { readDoc, writeDoc, newId, getPersonnel, getLocations, createTrainingPlan, getTrainingPlans, moduleByCode, getInstructors, getModuleInstructor, logAudit, THEORY_PASS_THRESHOLD } from "../store.js?v=105";
+import { actorLabel, currentSession } from "../auth.js?v=105";
+import { AUTO, KSAB, HELY, UTV, JEL } from "./const.js?v=105";
+import { route, twoRoutes, lineLength, dist, fmtDist, fmtTime, nearestHospital, nearestPlace, heightAt, circle, findPlace, fromPct, plain, roads } from "./geo.js?v=105";
 
 export const KINDS = { konvoj: "Konvoj, átszállítás", rendezveny: "Rendezvénybiztosítás", objektum: "Objektumvédelem", sso: "SSO különleges művelet", gyakorlat: "Kiképzési gyakorlat" };
 export const RISKS = ["Alacsony", "Közepes", "Magas", "Kritikus"];
@@ -45,6 +45,20 @@ export const place = (t) => findPlace(t, siteLocations());
 const NEED = { Sofőr: ["B1", "B2", "C", "A"], "CAT-ügynök": ["F2", "D", "F", "G2"], Mesterlövész: ["F1", "F3", "F"], Mentőtiszt: ["GSD2", "GSD3", "GSD1", "E"], Híradós: ["K", "L"], "Személyi védő": ["G2", "F", "O", "A", "G1"], Megfigyelő: ["K", "L", "A"], Műveletvezető: ["R", "K", "L"], Műszakvezető: ["R", "K", "A"], "Védelmi vezető": ["O", "A", "R"], "Előkészítő ügynök": ["O", "A", "R"], Hírszerző: ["P", "L", "K"], "Rendőrségi összekötő": ["M", "K"], Őrhely: ["A", "G1"] };
 const LEAD = { "Műveleti parancsnok": 40, "State Special Operations / Secretary of Homeland Security": 45 };
 const VIP = ["Elnök", "Alelnök"], SKIP = /karbantartó|nyomdai|személyi edző/i;
+/* Vezetők, akiket védünk: magától nem osztja be őket ügynöknek. Az SSO vezetője kivétel, ő ügynök is. */
+export const isLeader = (p) => VIP.includes(p.position) || (/miniszter|államtitkár|kabinet|kampány|LSNTA|president|secretary|chief of staff/i.test(p.position || "") && !/special operations/i.test(p.position || ""));
+const OFFICES = [["alelnok", "Alelnök", /^(alelnök|vice president)/i], ["elnok", "Elnök", /^(elnök|president)/i], ["kabinet+fonok", "Kabinetfőnök", /kabinett?főnök|chief of staff/i], ["(belbiztonsagi|belugy)", "Belbiztonsági miniszter", /homeland|belbiztonsági/i], ["(vedelmi minisz|honvedelmi|hadugy)", "Védelmi miniszter", /secretary of defense|^védelmi miniszter/i], ["(penzugy|fejlodesi|gazdasagi minisz)", "Fejlődési és pénzügyi miniszter", /development|pénzügyi/i], ["(kommunikacios|sajtominisz)", "Kommunikációs miniszter", /public relations|kommunikációs/i], ["egeszsegugyi? allamtitkar", "Egészségügyi államtitkár", /egészségügyi államtitkár/i], ["egeszsegugyi? ?minisz", "Egészségügyi miniszter", /secretary of health|egészségügyi miniszter/i], ["kozlekedesi", "Közlekedési miniszter", /transportation|közlekedési/i], ["kampanymenedzser", "Kampánymenedzser", /kampánymenedzser|campaign/i], ["lsnta", "LSNTA vezetője", /LSNTA/i]];
+/* Védett személyek kiolvasása szabad szövegből: tisztség ("védelmi miniszter"), "minden miniszter" vagy az állomány vezetőinek neve. */
+export function leadersIn(text) {
+  const q = ` ${plain(text)} `, P = getPersonnel(), out = [], add = (x) => { if (!out.some((o) => (x.usssId ? o.usssId === x.usssId : plain(o.name) === plain(x.name)))) out.push(x); };
+  P.filter(isLeader).forEach((p) => { const w = plain(p.name).split(" "); if (q.includes(` ${w.join(" ")}`) || (w.at(-1).length > 3 && q.includes(` ${w.at(-1)}`) && P.filter((o) => plain(o.name).split(" ").includes(w.at(-1))).length === 1)) add({ usssId: p.usssId, name: p.name, post: p.position }); });
+  OFFICES.forEach(([k, name, re]) => { if (!new RegExp(` ${k}`).test(q)) return; const p = P.find((x) => re.test(x.position || "")); add(p ? { usssId: p.usssId, name: p.name, post: name } : { usssId: "", name, post: name }); });
+  if (/ (minden|osszes|az egesz|teljes) (minisz|kabinet|kormany)| miniszterek| kormanytagok| a kormany /.test(q)) P.filter((x) => isLeader(x) && /miniszter|secretary/i.test(x.position)).concat(P.filter((x) => /homeland/i.test(x.position || ""))).forEach((p) => add({ usssId: p.usssId, name: p.name, post: p.position }));
+  return out;
+}
+/* Egy megadott név vagy tisztség → védett személy; ismeretlen név is lehet (például vendég). */
+export function asVip(t) { const s = String(t).trim(), p = getPersonnel().find((x) => x.usssId.toLowerCase() === s.toLowerCase()) || getPersonnel().find((x) => plain(x.name) === plain(s)); if (p) return { usssId: p.usssId, name: p.name, post: p.position }; return leadersIn(s)[0] || { usssId: "", name: s, post: "" }; }
+const vipRow = (v, i) => ({ id: newId("E"), usssId: v.usssId, name: v.name, call: i ? `Sas ${i + 1}` : "Sas", role: "", team: "", task: v.post && plain(v.post) !== plain(v.name) ? `Védett személy – ${v.post}` : "Védett személy", weapon: "", vip: true });
 export const score = (p, c) => p.modules?.[c]?.theory ?? null;
 export function skill(p) { const v = Object.values(p.modules || {}).map((m) => m.theory).filter((x) => x != null); return { avg: v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : 0, n: v.length, fail: Object.entries(p.modules || {}).filter(([, m]) => m.theory != null && m.theory < THEORY_PASS_THRESHOLD).map(([c]) => c) }; }
 export function fitness(p, role) {
@@ -57,10 +71,10 @@ export function fitness(p, role) {
 }
 export const busyAt = (usssId, date, time, skipId) => plans().find((p) => p.id !== skipId && p.status !== "LEZART" && p.date === date && Math.abs(mins(p.time) - mins(time)) < 120 && p.people.some((x) => x.usssId === usssId));
 const mins = (t) => { const [a, b] = String(t || "0:0").split(":"); return +a * 60 + +b; };
-export function staff(p, roles, only) {
-  const pool = getPersonnel().filter((x) => !VIP.includes(x.position) && !p.people.some((y) => y.usssId === x.usssId) && (!only || only.includes(x.usssId)));
+export function staff(p, roles, only, must) {
+  const pool = getPersonnel().filter((x) => (only || must?.includes(x.usssId) || !isLeader(x)) && !p.people.some((y) => y.usssId === x.usssId) && (!only || only.includes(x.usssId)));
   roles.forEach(([role, call, team, task, weapon]) => {
-    const best = pool.map((x) => ({ x, ...fitness(x, role) })).filter((x) => x.v > -500 && !busyAt(x.x.usssId, p.date, p.time, p.id)).sort((a, b) => b.v - a.v)[0];
+    const best = pool.map((x) => { const f = fitness(x, role); return { x, ...f, v: f.v + (must?.includes(x.usssId) ? 300 : 0) }; }).filter((x) => x.v > -500 && !busyAt(x.x.usssId, p.date, p.time, p.id)).sort((a, b) => b.v - a.v)[0];
     const m = { id: newId("E"), usssId: "", name: `Betöltendő: ${role}`, call, role, team, task, weapon: weapon || "Glock 17", vip: false, why: "" };
     if (best) { pool.splice(pool.indexOf(best.x), 1); Object.assign(m, { usssId: best.x.usssId, name: best.x.name, why: best.why }); }
     p.people.push(m);
@@ -99,14 +113,29 @@ export function addRoutes(p, from, to, { avoid = [], hospital = true, safe = tru
 }
 function safeHouse(p, not) { const c = HELY.filter((h) => /rendőrség|FIB|Városháza|Zancudo/.test(h[0])).map((h) => ({ name: h[0], p: [h[1], h[2]] })).filter((h) => dist(h.p, p) > 400 && dist(h.p, not || [1e6, 1e6]) > 300); return c.sort((a, b) => dist(a.p, p) - dist(b.p, p))[0]; }
 
-/* spec: {name, kind, type, from, to, date, time, risk, size, vip, goal, people:[usssId]} */
+/* Létszám pontos beállítása: a hiányzó helyekre őrhelyet, CAT-ügynököt és személyi védőt ad, a többletet hátulról veszi ki. */
+export function resize(p, count, only, must) {
+  const team = () => p.people.filter((x) => !x.vip), keep = (x) => ["Műveletvezető", "Védelmi vezető"].includes(x.role);
+  count = Math.max(2, Math.min(80, Math.round(count)));
+  while (team().length > count) { const l = team(), x = l.filter((y) => !y.usssId).at(-1) || l.filter((y) => !keep(y) && y.role !== "Sofőr").at(-1) || l.at(-1); p.people = p.people.filter((y) => y !== x); p.convoy.cars.forEach((c) => (c.seats = c.seats.map((s) => (s === x.id ? "" : s)))); if (x.post) p.draw = p.draw.filter((d) => d.id !== x.post); }
+  const site = p.draw.find((d) => d.k === "jel" && (d.t === "helyszin" || d.t === "veszely"))?.pts[0], n = (r) => team().filter((x) => x.role === r).length;
+  for (let i = team().length, k = 0; i < count; i++, k++) {
+    const r = p.kind === "sso" ? "CAT-ügynök" : ["Őrhely", "CAT-ügynök", "Őrhely", "Személyi védő"][k % 4], j = n(r) + 1;
+    staff(p, [[r, `${{ "Őrhely": "Őr", "CAT-ügynök": "Charlie", "Személyi védő": "Bravó" }[r]} ${r === "Személyi védő" ? j + 1 : j}`, r === "Személyi védő" ? "1" : "3", r === "Őrhely" ? `${j}. őrhely a helyszín körül: beléptetés, a gyűrű zárása.` : r === "CAT-ügynök" ? "Tartalékerő: támadásnál azonnal bevethető." : "A védett személyek kísérése, a tömeg távol tartása.", r === "CAT-ügynök" ? "HK 416" : "Glock 17"]], only, must);
+    if (r === "Őrhely" && site) { const m = p.people.at(-1), a = j * 2.399, d = shape("jel", "poszt", [offset(site, a, 70 + (j % 3) * 25)], `${j}. őrhely`, { own: m.id }); m.post = d.id; p.draw.push(d); }
+  }
+}
+/* spec: {name, kind, type, from, to, date, time, risk, size, vip | vips:[név vagy tisztség], count: létszám, must:[usssId], goal, people:[usssId]} */
 export function generate(spec) {
   const kind = KINDS[spec.kind] ? spec.kind : spec.type && SSO_TYPES[spec.type] ? "sso" : "konvoj", p = blank(spec.name, kind), risk = RISKS.includes(spec.risk) ? spec.risk : "Közepes", hi = RISKS.indexOf(risk) >= 2;
+  if (spec.skip) p.id = spec.skip;
+  // Ha nem mondtak időpontot, az első olyan estére teszi, amikor nincs másik művelet.
+  else if (!spec.date) for (let k = 0; k < 14 && plans().some((x) => x.status !== "LEZART" && x.date === p.date && Math.abs(mins(x.time) - mins(spec.time || p.time)) < 120); k++) { const d = new Date(`${p.date}T12:00`); d.setDate(d.getDate() + 1); p.date = d.toLocaleDateString("sv-SE"); }
   Object.assign(p, { risk, ...(spec.date ? { date: spec.date } : {}), ...(spec.time ? { time: spec.time } : {}), goal: spec.goal || "" });
-  const to = spec.to || place("Városháza"), from = spec.from || (kind === "konvoj" ? place("Los Santos repülőtér") : null), jel = (t, q, n, c) => p.draw.push(shape("jel", t, [q], n, { c: c || "#d2ae52" }));
+  const to = spec.to || place("Városháza"), from = spec.from || (kind === "konvoj" ? place(to.name === "Városháza" ? "Los Santos repülőtér" : "Városháza") : null), jel = (t, q, n, c) => p.draw.push(shape("jel", t, [q], n, { c: c || "#d2ae52" }));
   p.place = to.name;
-  const vipP = getPersonnel().find((x) => spec.vip && plain(x.name).includes(plain(spec.vip))) || (spec.vip ? { name: spec.vip, usssId: "" } : getPersonnel().find((x) => x.position === "Elnök"));
-  const addVip = () => vipP && p.people.push({ id: newId("E"), usssId: vipP.usssId, name: vipP.name, call: "Sas", role: "", team: "", task: "Védett személy", weapon: "", vip: true });
+  const asked = (spec.vips?.length ? spec.vips : spec.vip ? [spec.vip] : []).map(asVip), V = asked.length ? asked.filter((v, i) => asked.findIndex((o) => o.name === v.name) === i) : getPersonnel().filter((x) => x.position === "Elnök").slice(0, 1).map((x) => ({ usssId: x.usssId, name: x.name, post: x.position }));
+  const addVip = () => V.forEach((v, i) => p.people.push(vipRow(v, i))), n0 = spec.count ? Math.max(2, Math.min(80, Math.round(spec.count))) : 0, trim = (l) => (n0 ? l.slice(0, n0) : l), must = spec.must;
   if (kind === "sso") {
     const T = SSO_TYPES[spec.type] || SSO_TYPES.rajtautes; p.ssoType = SSO_TYPES[spec.type] ? spec.type : "rajtautes"; p.goal ||= T.goal; if (!spec.name) p.name = `${T.name}: ${to.name}`;
     const stage = roadNear(to.p, 420, 800), look = lookouts(to.p, 190, 2), w1 = Math.atan2(stage[1] - to.p[1], stage[0] - to.p[0]);
@@ -114,8 +143,8 @@ export function generate(spec) {
     jel("gyul", stage, "Gyülekezőpont"); look.forEach((q, i) => jel("lovesz", q, `Overwatch ${i + 1}`, "#b48cff"));
     p.draw.push(shape("nyil", "", [offset(to.p, w1, 230), offset(to.p, w1, 25)], "Alfa behatol", { c: "#4da3ff" }), shape("nyil", "", [offset(to.p, w1 + 2.4, 230), offset(to.p, w1 + 2.4, 25)], "Bravó behatol", { c: "#4ec98a" }));
     if (["legi", "tuszmentes", "kivonas"].includes(p.ssoType)) jel("heli", offset(to.p, w1 + 1.3, 330), "Leszállóhely", "#4da3ff");
-    if (p.ssoType === "kivonas") addVip();
-    staff(p, [["Műveletvezető", "SSO-1", "Parancsnokság", "Az egész bevetést irányítja, ő ad jelet a behatolásra.", "Glock 18C"], ["CAT-ügynök", "Alfa-1", "Alfa", "Elsőként hatol be, a főbejárat irányából.", "HK 416"], ["CAT-ügynök", "Alfa-2", "Alfa", "Alfa-1 fedezése, helyiségek tisztázása.", "HK 416"], ["CAT-ügynök", "Bravó-1", "Bravó", "Behatolás a hátsó irányból.", "HK 416"], ["CAT-ügynök", "Bravó-2", "Bravó", "Kijáratok zárása, menekülők elfogása.", "AR-15"], ["Mesterlövész", "Sólyom-1", "Overwatch", "Az Overwatch 1 pontról fedezi az Alfát.", "AR-15"], ["Megfigyelő", "Sólyom-2", "Overwatch", "Az Overwatch 2 pontról jelenti a mozgást.", "AR-15"], ["Mentőtiszt", "Medic", "Támogatás", "A gyülekezőponton vár, jelre indul.", "Glock 17"], ["Híradós", "Híd", "Támogatás", "Rádió, napló, kapcsolat a központtal.", "Glock 17"]], spec.people);
+    if (p.ssoType === "kivonas" || asked.length) addVip();
+    staff(p, trim([["Műveletvezető", "SSO-1", "Parancsnokság", "Az egész bevetést irányítja, ő ad jelet a behatolásra.", "Glock 18C"], ["CAT-ügynök", "Alfa-1", "Alfa", "Elsőként hatol be, a főbejárat irányából.", "HK 416"], ["CAT-ügynök", "Alfa-2", "Alfa", "Alfa-1 fedezése, helyiségek tisztázása.", "HK 416"], ["CAT-ügynök", "Bravó-1", "Bravó", "Behatolás a hátsó irányból.", "HK 416"], ["CAT-ügynök", "Bravó-2", "Bravó", "Kijáratok zárása, menekülők elfogása.", "AR-15"], ["Mesterlövész", "Sólyom-1", "Overwatch", "Az Overwatch 1 pontról fedezi az Alfát.", "AR-15"], ["Megfigyelő", "Sólyom-2", "Overwatch", "Az Overwatch 2 pontról jelenti a mozgást.", "AR-15"], ["Mentőtiszt", "Medic", "Támogatás", "A gyülekezőponton vár, jelre indul.", "Glock 17"], ["Híradós", "Híd", "Támogatás", "Rádió, napló, kapcsolat a központtal.", "Glock 17"]]), spec.people, must);
     const s = { name: "Gyülekezőpont", p: stage }; addRoutes(p, from || { name: "Bázis", p: place("Városháza").p }, s, { safe: p.ssoType === "kivonas" });
     p.convoy.cars = cars(["cat", "cat", "comm", "mento"]); p.convoy.speed = 80;
     [["Alfa-1", "Alfa-2", "SSO-1", "Sólyom-1"], ["Bravó-1", "Bravó-2", "Sólyom-2"], ["Híd"], ["Medic"]].forEach((l, i) => l.forEach((call, j) => { const m = p.people.find((x) => x.call === call); if (m?.usssId) p.convoy.cars[i].seats[j] = m.id; }));
@@ -127,29 +156,46 @@ export function generate(spec) {
     addVip(); jel("helyszin", to.p, to.name); const look = lookouts(to.p, 150, hi ? 2 : 1); look.forEach((q, i) => jel(i ? "figy" : "lovesz", q, i ? "Megfigyelő" : "Mesterlövész", "#b48cff"));
     p.draw.push(shape("kor", "", [to.p], "Biztosított terület", { r: hi ? 160 : 110, c: "#e0b04a" }));
     const q = roadNear(to.p, 180, 420); jel("gyul", q, "Gyülekezőpont"); jel("ellen", roadNear(to.p, 90, 200), "Ellenőrzőpont");
-    const size = spec.size && KSAB[spec.size] ? spec.size : risk === "Alacsony" ? "Könnyű" : hi ? "Teljes" : "Közepes"; p.convoy.cars = cars(KSAB[size]); p.convoy.size = size;
+    const size = spec.size && KSAB[spec.size] ? spec.size : n0 ? (n0 <= 9 ? "Könnyű" : n0 <= 16 ? "Közepes" : "Teljes") : risk === "Alacsony" ? "Könnyű" : hi ? "Teljes" : "Közepes"; p.convoy.cars = cars(KSAB[size]); p.convoy.size = size;
     if (from) { jel("erk", from.p, `Indulás: ${from.name}`); addRoutes(p, from, to); } else { const h = nearestHospital(to.p), r = route(to.p, h.p), s = safeHouse(to.p), e = route(to.p, s.p); jel("korhaz", h.p, h.name, "#4ec98a"); jel("biztos", s.p, `Biztos ház: ${s.name}`, "#4da3ff"); if (r) p.draw.push(shape("ut", "korh", r.pts, `Kórház: ${h.name}`, { auto: true })); if (e) p.draw.push(shape("ut", "kim", e.pts, "Kimenekítési útvonal", { auto: true })); }
     const L = [["Műveletvezető", "Alfa 1", "1", "Az egész műveletet irányítja, ő ad engedélyt az indulásra."], ["Védelmi vezető", "Alfa 2", "1", "Végig a védett személy mellett marad."], ["Sofőr", "Kerék 1", "1", "A limuzint vezeti, veszélynél azonnal a tartalék útvonalra tér."], ["Műszakvezető", "Bravó 1", "1", "A halfback parancsnoka, a testőrök helyét osztja."], ["Személyi védő", "Bravó 2", "1", "Bal oldali védelem ki- és beszálláskor."], ["Személyi védő", "Bravó 3", "1", "Jobb oldali védelem ki- és beszálláskor."], ["Sofőr", "Kerék 2", "2", "A Vezetőautót vezeti, tartja a sebességet és az útvonalat."], ["Mentőtiszt", "Medic", "2", "Azonnali ellátás, a kórházi útvonalat ismeri."], ["Híradós", "Híd", "2", "Rádió, napló, kapcsolat a központtal."]];
     if (RISKS.indexOf(risk)) L.push(["CAT-ügynök", "Charlie 1", "3", "Támadásnál leköti a támadókat.", "HK 416"], ["Mesterlövész", "Sólyom 1", "3", "Magas pontról fedezi az érkezést.", "AR-15"]); if (hi) L.push(["CAT-ügynök", "Charlie 2", "3", "Charlie 1 párja, oldalbiztosítás.", "HK 416"], ["Előkészítő ügynök", "Előőrs", "3", "A helyszín előzetes átvizsgálása."], ["Megfigyelő", "Sólyom 2", "3", "A tömeget és a tetőket figyeli."]);
-    staff(p, L, spec.people); seat(p);
+    if (V.length > 1) L.splice(6, 0, ["Személyi védő", "Bravó 4", "1", "A többi védett személy kísérése ki- és beszálláskor."]);
+    staff(p, trim(L), spec.people, must); seatCore(p);
     const full = (c) => c.seats.filter(Boolean).length;
-    p.convoy.cars.filter((c) => !c.seats[0]).sort((a, b) => full(b) - full(a)).forEach((c) => { const n = p.people.length; staff(p, [["Sofőr", `Kerék ${p.people.filter((x) => x.role === "Sofőr").length + 1}`, "2", `${c.name}: ${AUTO[c.t][4]}`]], spec.people); const m = p.people[n]; if (m.usssId) c.seats[0] = m.id; else { p.people.pop(); const k = c.seats.findIndex((x, i) => i && x && !person(p, x)?.vip); if (k > 0) { c.seats[0] = c.seats[k]; c.seats[k] = ""; } } });
+    p.convoy.cars.filter((c) => !c.seats[0]).sort((a, b) => b.seats.some((s) => person(p, s)?.vip) - a.seats.some((s) => person(p, s)?.vip) || full(b) - full(a)).forEach((c) => { const n = p.people.length, room = !n0 || p.people.filter((x) => !x.vip).length < n0; staff(p, room ? [["Sofőr", `Kerék ${p.people.filter((x) => x.role === "Sofőr").length + 1}`, "2", `${c.name}: ${AUTO[c.t][4]}`]] : [], spec.people, must); const m = p.people[n]; if (m?.usssId) c.seats[0] = m.id; else { if (m) p.people.pop(); const k = c.seats.findIndex((x, i) => i && x && !person(p, x)?.vip && !["Műveletvezető", "Védelmi vezető", "Műszakvezető"].includes(person(p, x)?.role)); if (k > 0) { c.seats[0] = c.seats[k]; c.seats[k] = ""; } } });
     // Akkora konvoj, amekkorához ember is van (ha nem kértek kifejezetten méretet).
     if (!spec.size) p.convoy.cars = p.convoy.cars.filter((c) => full(c));
     const m = mainRoute(p); p.phases = phases(PH[kind] || PH.rendezveny, m && kind === "konvoj" ? Math.max(3, Math.ceil(travel(lineLength(m.pts), p.convoy.speed) / 60)) : 10);
     p.objectives = [p.goal, "A védett személy végig fedezve van", "Minden poszt időben elfoglalva"].map((t) => ({ id: newId("C"), text: t, state: "nyitott" }));
   }
+  if (n0) resize(p, n0, spec.people, must); fillSeats(p);
   p.conting = CASES.map((c, i) => ({ id: newId("V"), case: c, action: CASE_TEXT[i] }));
   const lead = p.people.find((x) => x.role === "Műveletvezető")?.id || "";
   p.checks = ["Az útvonal bejárva, nincs akadály", "Rádiópróba mindkét csatornán", "Fegyver és felszerelés ellenőrizve", "Kórház értesítve", "Minden résztvevő tudja a feladatát", "Járművek tankolva, átvizsgálva"].map((t) => ({ id: newId("L"), text: t, own: lead, ok: false }));
   return p;
 }
-export function seat(p) {
+/* A posztra nem osztott embereket beülteti a szabad helyekre, a vezetőülést üresen hagyva. */
+const POST = ["Őrhely", "Mesterlövész", "Megfigyelő", "Előkészítő ügynök"];
+function fillSeats(p) { const C = p.convoy.cars.filter((c) => ["half", "cat", "lead", "spare", "id", "rear", "comm", "route"].includes(c.t)), sat = new Set(p.convoy.cars.flatMap((c) => c.seats)); p.people.filter((x) => !x.vip && x.usssId && !sat.has(x.id) && (p.kind === "sso" || !POST.includes(x.role))).forEach((x) => { const c = [...C].sort((a, b) => (x.role === "CAT-ügynök" ? (b.t === "cat") - (a.t === "cat") : 0)).find((k) => k.seats.some((s, i) => i && !s)); if (c) c.seats[c.seats.findIndex((s, i) => i && !s)] = x.id; }); }
+export function seat(p) { seatCore(p); fillSeats(p); }
+function seatCore(p) {
+  const V = p.people.filter((x) => x.vip), need = Math.ceil(Math.max(0, V.length - 2) / 3), have = p.convoy.cars.filter((c) => c.t === "staff").length;
+  if (p.convoy.cars.some((c) => c.t === "limo") && have < need) p.convoy.cars.splice(p.convoy.cars.findIndex((c) => c.t === "half") + 1, 0, ...cars(Array(need - have).fill("staff")));
   const C = p.convoy.cars, f = (r) => p.people.filter((x) => !x.vip && x.role === r), used = new Set(), put = (t, i, x) => { const c = C.find((k) => k.t === t); if (c && x && !used.has(x.id) && !c.seats[i]) { c.seats[i] = x.id; used.add(x.id); } };
   C.forEach((c) => c.seats.fill("")); const D = f("Sofőr"), G = f("Személyi védő"), T = f("CAT-ügynök");
-  put("limo", 0, D[0]); put("limo", 1, f("Védelmi vezető")[0]); put("limo", 2, p.people.find((x) => x.vip)); put("lead", 0, D[1]); put("lead", 1, f("Műveletvezető")[0]); put("half", 1, f("Műszakvezető")[0]); D.slice(2).forEach((d) => { const c = C.find((k) => !k.seats[0] && d.task.startsWith(k.name)); if (c) put(c.t, 0, d); }); put("half", 2, G[0]); put("half", 3, G[1]); put("cat", 1, T[0]); put("cat", 2, T[1]); put("mento", 1, f("Mentőtiszt")[0]); put("comm", 1, f("Híradós")[0]); if (!C.some((c) => c.t === "comm")) put("lead", 2, f("Híradós")[0]); if (!C.some((c) => c.t === "mento")) put("lead", 3, f("Mentőtiszt")[0]);
+  put("limo", 0, D[0]); put("limo", 1, f("Védelmi vezető")[0]); put("limo", 2, V[0]); put("limo", 4, V[1]); V.slice(2).forEach((x) => { const c = C.find((k) => k.t === "staff" && k.seats.slice(1).some((s) => !s)); if (c) { c.seats[c.seats.findIndex((s, i) => i && !s)] = x.id; used.add(x.id); } }); put("lead", 0, D[1]); put("lead", 1, f("Műveletvezető")[0]); put("half", 1, f("Műszakvezető")[0]); D.slice(2).forEach((d) => { const c = C.find((k) => !k.seats[0] && d.task.startsWith(k.name)); if (c) put(c.t, 0, d); }); put("half", 2, G[0]); put("half", 3, G[1]); put("cat", 1, T[0]); put("cat", 2, T[1]); put("mento", 1, f("Mentőtiszt")[0]); put("comm", 1, f("Híradós")[0]); if (!C.some((c) => c.t === "comm")) put("lead", 2, f("Híradós")[0]); if (!C.some((c) => c.t === "mento")) put("lead", 3, f("Mentőtiszt")[0]);
 }
 
+/* Védett személyek cseréje vagy a terv újraszámolása új adatokkal; az azonosító megmarad. */
+export function setVips(p, names) {
+  const V = names.map(asVip), n = p.people.filter((x) => !x.vip).length; p.people = [...V.map(vipRow), ...p.people.filter((x) => !x.vip && !V.some((v) => v.usssId && v.usssId === x.usssId))]; resize(p, n || 9); seat(p);
+}
+export function rebuild(p, ch) {
+  const m = mainRoute(p), vips = p.people.filter((x) => x.vip).map((x) => x.usssId || x.name), team = p.people.filter((x) => !x.vip), site = p.draw.find((d) => d.k === "jel" && (d.t === "helyszin" || d.t === "veszely"))?.pts[0];
+  const g = generate({ kind: p.kind, type: p.ssoType, name: /^(Átszállítás|Rendezvénybiztosítás|Objektumvédelem|Új művelet)/.test(p.name) ? "" : p.name, from: m && p.kind === "konvoj" ? { name: nearestPlace(m.pts[0]).name, p: m.pts[0] } : null, to: site ? { name: p.place || nearestPlace(site).name, p: site } : null, date: p.date, time: p.time, risk: p.risk, vips, count: team.length || undefined, must: team.map((x) => x.usssId).filter(Boolean), skip: p.id, ...ch });
+  return savePlan({ ...g, id: p.id, createdAt: p.createdAt, createdBy: p.createdBy, notes: p.notes, channel: p.channel, backupChannel: p.backupChannel });
+}
 /* ---- értékelés: terv és élő helyzet ---- */
 export function evaluate(p) {
   const it = [], add = (lvl, text, w, fix) => it.push({ lvl, text, w: w || 0, fix }), has = (t) => p.draw.some((d) => d.k === "jel" && d.t === t), rt = (t) => p.draw.find((d) => d.k === "ut" && d.t === t), hi = RISKS.indexOf(p.risk) >= 2, m = mainRoute(p), P = getPersonnel();
@@ -166,7 +212,7 @@ export function evaluate(p) {
     if (!team.some((x) => x.role === "Mentőtiszt")) add("figyelem", "Nincs mentőtiszt a műveletben.", 4);
     if (hi && !team.some((x) => x.role === "Mesterlövész")) add("figyelem", "Magas kockázatnál kell mesterlövész.", 4);
   }
-  if (p.kind !== "sso" && p.kind !== "gyakorlat") { if (!vip.length) add("figyelem", "Nincs megadva védett személy.", 4); else if (team.filter((x) => /védő|Védelmi|Műszak/.test(x.role)).length < 2) add("hiba", "A védett személy mellett kevesebb mint két testőr van.", 7); }
+  if (p.kind !== "sso" && p.kind !== "gyakorlat") { if (!vip.length) add("figyelem", "Nincs megadva védett személy.", 4); else if (team.filter((x) => /védő|Védelmi|Műszak/.test(x.role)).length < 2) add("hiba", "A védett személy mellett kevesebb mint két testőr van.", 7); if (p.kind === "konvoj") { const S = new Set(p.convoy.cars.flatMap((c) => c.seats)), o = vip.slice(1).filter((x) => !S.has(x.id)); if (o.length) add("figyelem", `Nincs ülőhelye a konvojban: ${o.map((x) => x.name).join(", ")}.`, 4); } }
   const C = p.convoy.cars, seen = new Map(); C.forEach((c) => c.seats.forEach((s) => { if (s) seen.set(s, (seen.get(s) || 0) + 1); }));
   if (C.length && m) { const nd = C.filter((c) => !c.seats[0]); if (nd.length) add("figyelem", `${nd.length} járműnek nincs sofőrje: ${nd.slice(0, 4).map((c) => c.name).join(", ")}${nd.length > 4 ? "…" : ""}.`, Math.min(6, nd.length)); if (vip.length && !C.some((c) => c.t === "limo" && c.seats.includes(vip[0].id))) add("figyelem", "A védett személy nincs beültetve a limuzinba.", 3); } [...seen].filter(([, n]) => n > 1).forEach(([i]) => add("hiba", `${who(p, i)} egyszerre két járműben ül.`, 4));
   if (m) { const L = lineLength(m.pts); add("ok", `Fő útvonal: ${fmtDist(L)}, ${p.convoy.speed} km/h mellett ${fmtTime(travel(L, p.convoy.speed))}.`); if (p.kind !== "sso") p.draw.filter((d) => d.k === "jel" && d.t === "veszely").forEach((d) => { const q = Math.min(...m.pts.slice(1).map((b, i) => segDist(d.pts[0], m.pts[i], b))); if (q < 150) add("hiba", `A fő útvonal ${Math.round(q)} méterre elmegy egy veszélyforrás mellett${d.n ? ` (${d.n})` : ""}.`, 8, "kerul"); }); }
@@ -207,7 +253,7 @@ export function ack(id, st) { const l = readDoc("op_orders", []), o = l.find((x)
 export function briefing(p) {
   const T = [], m = mainRoute(p), b = p.draw.filter((d) => d.k === "ut"), j = p.draw.filter((d) => d.k === "jel");
   T.push(`# 🦅 ${p.name}\n**Azonosító:** ${p.id}\n**Időpont:** ${p.date} ${p.time}\n**Helyszín:** ${p.place || "nincs megadva"}\n**Kockázat:** ${p.risk}\n**Rádió:** ${p.channel}. csatorna, tartalék: ${p.backupChannel}.`);
-  if (p.goal) T.push(`## 🎯 Cél\n${p.goal}`); if (p.people.some((x) => x.vip)) T.push(`## 🛡️ Védett személy\n${p.people.filter((x) => x.vip).map((x) => who(p, x.id)).join("\n")}`);
+  if (p.goal) T.push(`## 🎯 Cél\n${p.goal}`); if (p.people.some((x) => x.vip)) T.push(`## 🛡️ Védett személy${p.people.filter((x) => x.vip).length > 1 ? "ek" : ""}\n${p.people.filter((x) => x.vip).map((x) => `${who(p, x.id)}${x.task.includes(" – ") ? `, ${x.task.split(" – ")[1]}` : ""}`).join("\n")}`);
   const te = p.people.filter((x) => !x.vip); if (te.length) T.push(`## 👥 Beosztás\n${te.map((x) => `**${who(p, x.id)}** – ${x.role}${x.weapon ? `, ${x.weapon}` : ""}\n${x.task || "Nincs feladat megadva."}`).join("\n")}`);
   if (p.phases.length) T.push(`## ⏱️ Fázisok\n${p.phases.map((f) => `**H${clock(f.at)}** ${f.text}`).join("\n")}`);
   if (b.length) T.push(`## 🛣️ Útvonalak\n${b.map((r) => `**${UTV[r.t]?.[0] || "Útvonal"}:** ${r.n || ""} (${fmtDist(lineLength(r.pts))}, ${fmtTime(travel(lineLength(r.pts), p.convoy.speed))})`).join("\n")}`);
@@ -227,10 +273,20 @@ const DRILL = {
   0: ["Bázisbejárás, beléptetési rend", "Őrhely átadása és átvétele"], ADM: ["Ügyirat kitöltése és iktatása", "Ügyfélfogadás szimulált ügyféllel"], LSNTA: ["Adóellenőrzés lépései szerepjátékban", "Bizonylatok ellenőrzése"], A: ["A szolgálat felépítése, jogkörök", "Alapállás és mozgás a védett személy körül"], G1: ["Futás menetfelszerelésben, 2 km", "Akadálypálya időre"], K: ["Rádióforgalmazás zavarásban", "Jelentés 15 másodpercben"], L: ["Rádiókódok felismerése hallás után", "Kódváltás riasztásnál"], R: ["Szolgálati napló vezetése", "Jelentés írása egy lejátszott esetről"], E: ["Elsősegély tűz alatt", "Sérült szállítása"], F: ["Lőtéri alapgyakorlat, Glock 17", "Tárcsere mozgás közben"], G2: ["Lefegyverzés közelről", "Bilincselés ellenálló személynél"], C: ["Konvoj együtt tartása forgalomban", "Kiválás és felzárkózás"], B1: ["Kormányzati jármű vezetése városban", "Vészfékezés, kikerülés"], B2: ["Üldözés elől kitérés", "J-forduló és tolatásból kiállás"], D: ["Épület megközelítése párban", "Fedezés és mozgás"], F2: ["Szobatisztázás", "Behatolás két irányból"], O: ["Helyszínbejárás és kockázatlista", "Útvonal és tartalék kijelölése"], GSD1: ["Állapotfelmérés 60 másodperc alatt", "Vérzéscsillapítás"], GSD2: ["Harctéri ellátás füstben", "Sebesült kivonása"], GSD3: ["Tömeges sérülteset rangsorolása", "Átadás a kórháznak"] };
 export function trainingNeeds() { const by = {}; getPersonnel().forEach((p) => { if (SKIP.test(p.position || "") || VIP.includes(p.position)) return; Object.entries(p.modules || {}).forEach(([c, m]) => { if (m.theory != null && m.theory < THEORY_PASS_THRESHOLD) (by[c] ||= { fail: [], none: [] }).fail.push(p); }); ["0", "A", "K"].forEach((c) => { if (score(p, c) == null) (by[c] ||= { fail: [], none: [] }).none.push(p); }); }); return Object.entries(by).map(([code, v]) => ({ code, name: moduleByCode(code)?.name || code, ...v, n: v.fail.length * 2 + v.none.length })).sort((a, b) => b.n - a.n); }
 /* spec: {title, modules, people:[usssId], date, time, place, instructor, minutes, steps, drills, criteria, notes} */
+/* Ki oktathat egy modult? Csak az, aki az Oktatói nyilvántartásban az adott modulhoz fel van véve ÉS a jelenlegi
+   állomány aktív tagja. Az LSNTA-modult az LSNTA mindenkori vezetője is oktathatja. */
+const FAM = { H1: "H", H2: "H", I1: "I", I2: "I", J1: "J", J2: "J" };
+export function teachers(code) {
+  const P = getPersonnel(), key = FAM[code] || code, free = plain(getModuleInstructor(key)), out = [];
+  getInstructors().filter((i) => (i.modules || []).some((m) => m === code || m === key)).forEach((i) => { const p = P.find((x) => plain(x.name) === plain(i.name)); out.push({ name: i.name, usssId: p?.usssId || "", ok: !!p && p.status === "Aktív", why: !p ? "Nincs a jelenlegi állományban" : p.status !== "Aktív" ? `Állapota: ${p.status}` : "Kijelölt oktató" }); });
+  P.filter((p) => !out.some((o) => o.usssId === p.usssId) && ((free && free.includes(plain(p.name))) || (code === "LSNTA" && /LSNTA/.test(p.position)))).forEach((p) => out.push({ name: p.name, usssId: p.usssId, ok: p.status === "Aktív", why: code === "LSNTA" ? "Az LSNTA vezetője" : "Kijelölt oktató" }));
+  return out;
+}
+export const canTeach = (p, codes) => codes.filter((c) => !teachers(c).some((t) => t.ok && t.usssId === p?.usssId));   // amit NEM oktathat
 export function makeTraining(spec) {
   const need = trainingNeeds(), codes = (spec.modules || []).filter((c) => moduleByCode(c)); if (!codes.length) codes.push(need[0]?.code || "A"); const P = getPersonnel(), v = codes.map((c) => need.find((n) => n.code === c)).filter(Boolean);
   const ids = spec.people?.length ? spec.people : [...new Set(v.flatMap((n) => [...n.fail, ...n.none]).map((p) => p.usssId))].slice(0, 12), names = codes.map((c) => moduleByCode(c).name);
-  const teach = spec.instructor || P.filter((p) => !ids.includes(p.usssId) && !VIP.includes(p.position) && !SKIP.test(p.position)).map((p) => ({ p, s: codes.reduce((a, c) => a + (score(p, c) ?? 0), 0) + (p.awards?.includes("Oktatási Kiválóság Érdemjel") ? 30 : 0) })).sort((a, b) => b.s - a.s)[0]?.p.name || "";
+  const T = codes.map(teachers), teach = spec.instructor || T.flat().filter((t) => t.ok && T.every((l) => l.some((o) => o.ok && o.usssId === t.usssId))).sort((a, b) => ids.includes(a.usssId) - ids.includes(b.usssId))[0]?.name || "", tp = P.find((p) => p.name === teach); if (tp && !spec.people?.length) { const k = ids.indexOf(tp.usssId); if (k >= 0) ids.splice(k, 1); }
   const total = Math.max(30, +spec.minutes || 90), dr = spec.drills?.length ? spec.drills : codes.flatMap((c) => DRILL[c] || [`${moduleByCode(c).name}: gyakorlati feladat`]), [hh, mm] = (spec.time || "19:00").split(":").map(Number); let t = hh * 60 + (mm || 0);
   const plan = spec.steps?.length ? spec.steps.map((s) => ({ min: +s.min || 10, text: s.text })) : [{ min: Math.round(total * .1), text: "Eligazítás, létszámellenőrzés, balesetvédelem" }, { min: Math.round(total * .25), text: `Elmélet: ${names.join(", ")}` }, ...dr.slice(0, 5).map((d) => ({ min: Math.max(5, Math.round((total * .45) / Math.min(5, dr.length))), text: `Gyakorlat: ${d}` })), { min: Math.round(total * .12), text: "Számonkérés" }, { min: Math.round(total * .08), text: "Értékelés, visszajelzés egyenként" }];
   const program = plan.map((s) => { const a = `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; t += s.min; return { at: a, min: s.min, text: s.text, done: false }; });

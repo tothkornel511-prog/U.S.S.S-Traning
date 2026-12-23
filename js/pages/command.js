@@ -1,26 +1,28 @@
 /* MŰVELETI KÖZPONT – tervezés, élő vezetés, kivetítő. */
-import { esc, toast, openModal, closeModal, applyBranding } from "../utils.js?v=32";
-import { hasRole, currentSession, actorLabel } from "../auth.js?v=24";
-import { getPersonnel, logAudit, newId } from "../store.js?v=88";
-import { onLive } from "../live.js?v=1";
-import { navigate } from "../router.js?v=20";
-import { TacMap } from "../ops/map3d.js?v=1";
-import { drawPlan, hitTest } from "../ops/draw.js?v=1";
-import { UTV, JEL, AUTO, KSAB, BEO, FEGY, HELY } from "../ops/const.js?v=1";
-import { loadGeo, route, lineLength, dist, fmtDist, fmtTime, nearestPlace, nearestHospital } from "../ops/geo.js?v=1";
-import * as M from "../ops/model.js?v=1";
+import { esc, toast, openModal, closeModal, applyBranding } from "../utils.js?v=105";
+import { hasRole, currentSession, actorLabel } from "../auth.js?v=105";
+import { getPersonnel, logAudit, newId } from "../store.js?v=105";
+import { onLive } from "../live.js?v=105";
+import { navigate, currentPath, openWindow, solo } from "../router.js?v=105";
+import { TacMap } from "../ops/map3d.js?v=105";
+import { drawPlan, hitTest } from "../ops/draw.js?v=105";
+import { UTV, JEL, AUTO, KSAB, BEO, FEGY, HELY } from "../ops/const.js?v=105";
+import { loadGeo, route, lineLength, dist, fmtDist, fmtTime, nearestPlace, nearestHospital } from "../ops/geo.js?v=105";
+import * as M from "../ops/model.js?v=105";
 
 const TOOLS = [["pan", "Mozgatás"], ["ut", "Útvonal"], ["jel", "Jelölő"], ["zona", "Zóna"], ["kor", "Kör"], ["nyil", "Nyíl"], ["szov", "Felirat"], ["mer", "Mérés"]];
 const HINT = { ut: "Kattints az indulásra, aztán a célra: az útvonal magától az utakon megy. További kattintással meghosszabbítod.", jel: "Kattints oda, ahová a jelölő kerül.", zona: "Kattintsd körbe a területet, aztán Kész.", kor: "Kattints a közepére, aztán a szélére.", nyil: "Kattints a kezdőpontra, aztán oda, ahová mutat.", szov: "Kattints oda, ahová a felirat kerül.", mer: "Kattints két pontra.", hely: "Kattints a térképen a célpontra." };
 const COL = ["#d2ae52", "#4da3ff", "#ff5a4d", "#4ec98a", "#b48cff", "#f2efe7"];
 const opt = (l, v) => l.map((o) => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}"${a === v ? " selected" : ""}>${esc(b)}</option>`; }).join("");
 const badge = (s) => `<span class="cc-st cc-${s.toLowerCase()}">${M.STATUS[s]}</span>`;
+let base = "/command", over = null;   // a tervezőtérkép is ezt a nézetet használja, saját címmel és rétegekkel
 let ui = null;   // a nyitott művelet kezelőfelületének állapota
 
-export function renderCommand(box, params = {}) { stop(); if (params.id) return detail(box, params.id); list(box); }
+export function renderCommand(box, params = {}, opt = {}) { stop(); base = opt.base || "/command"; over = opt.over || null; if (params.id) return detail(box, params.id); list(box); }
 export const openPlanId = () => (ui && document.contains(ui.box) ? ui.id : null);
 export const flyTo = (p, d = 900, tilt) => { if (ui?.map) ui.map.fly({ x: p[0], y: p[1], d, ...(tilt == null ? {} : { p: tilt }) }); };
-function stop() { if (ui) { ui.off(); clearInterval(ui.iv); ui.map.destroy(); ui = null; } }
+export const redraw = () => ui?.map.redraw();
+export function stop() { if (ui) { ui.off(); clearInterval(ui.iv); ui.map.destroy(); ui = null; } }
 
 /* ================= LISTA ================= */
 function list(box) {
@@ -35,35 +37,35 @@ function list(box) {
   box.querySelector("#cc-empty")?.addEventListener("click", () => { const p = M.savePlan(M.blank()); navigate(`/command/${p.id}`); });
   const off = onLive((t, keys) => { if (!document.contains(probe)) return off(); if (t === "change" && keys.includes("op_plans") && !document.getElementById("modal-overlay")) { off(); list(box); } }), probe = box.firstElementChild;
 }
-export function wizard(sso) {
+export function wizard(sso, pre = {}) {
   const places = [...M.siteLocations().map((l) => l.name), ...HELY.map((h) => h[0])], P = getPersonnel();
   openModal(`<div class="modal-head"><h3>${sso ? "Új SSO-bevetés" : "Új művelet"}</h3><button class="modal-close" data-close-modal>×</button></div><form id="wz">
     ${sso ? `<div class="field"><label>Bevetés fajtája</label><select id="wz-type">${opt(Object.entries(M.SSO_TYPES).map(([k, v]) => [k, v.name]), sso)}</select></div>` : `<div class="field"><label>Művelet fajtája</label><select id="wz-kind">${opt(Object.entries(M.KINDS).filter(([k]) => k !== "sso"))}</select></div>`}
     <div class="field"><label>Név (ha üres, magától kap)</label><input id="wz-name" maxlength="90"></div>
     <datalist id="wz-pl">${places.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
-    <div class="grid grid-2"><div class="field"><label>${sso ? "Bázis" : "Honnan"}</label><input id="wz-from" list="wz-pl" value="${sso ? "Városháza" : "Los Santos repülőtér"}"></div><div class="field"><label>${sso ? "Célpont" : "Hová"}</label><input id="wz-to" list="wz-pl" value="${sso ? "Kikötő" : "Városháza"}" required></div></div>
+    <div class="grid grid-2"><div class="field"><label>${sso ? "Bázis" : "Honnan"}</label><input id="wz-from" list="wz-pl" value="${esc(pre.from || (sso ? "Városháza" : "Los Santos repülőtér"))}"></div><div class="field"><label>${sso ? "Célpont" : "Hová"}</label><input id="wz-to" list="wz-pl" value="${esc(pre.to || (sso ? "Kikötő" : "Városháza"))}" required></div></div>
     <div class="grid grid-2"><div class="field"><label>Nap</label><input type="date" id="wz-date" value="${M.soon().date}"></div><div class="field"><label>Kezdés</label><input type="time" id="wz-time" value="20:00"></div></div>
     <div class="grid grid-2"><div class="field"><label>Kockázat</label><select id="wz-risk">${opt(M.RISKS, sso ? "Magas" : "Közepes")}</select></div>${sso ? "" : `<div class="field"><label>Konvoj</label><select id="wz-size"><option value="">Kockázat szerint</option>${opt(Object.keys(KSAB))}</select></div>`}</div>
-    <div class="field"><label>Védett személy</label><select id="wz-vip"><option value="">Alapértelmezett</option>${opt(P.map((x) => x.name))}</select></div>
+    <div class="field"><label>Ügynökök száma (ha üres, a kockázathoz igazodik)</label><input type="number" id="wz-count" min="2" max="80"></div><fieldset class="wz-vips"><legend>Kik lesznek ott? (védett személyek)</legend>${P.filter((x) => M.isLeader(x) || /homeland/i.test(x.position)).map((x) => `<label><input type="checkbox" value="${esc(x.usssId)}"><span>${esc(x.name)}<small>${esc(x.position.replace(/^State Special Operations \/ /, ""))}</small></span></label>`).join("")}</fieldset><div class="field"><label>További védett személy vagy vendég (vesszővel több is)</label><input id="wz-guest" maxlength="200"></div>
     <div class="flex justify-between mt-2"><button type="button" class="btn" data-close-modal>Mégse</button><button class="btn btn-gold">Összeállítás</button></div></form>`);
   const g = (i) => document.getElementById(`wz-${i}`)?.value || "";
   document.getElementById("wz").onsubmit = async (e) => {
     e.preventDefault(); await loadGeo(); const from = g("from") ? M.place(g("from")) : null, to = M.place(g("to"));
     if (!to || (g("from") && !from)) return toast(`Nem ismerem ezt a helyet: ${!to ? g("to") : g("from")}`, "warn");
-    const p = M.savePlan(M.generate({ kind: sso ? "sso" : g("kind"), type: g("type"), name: g("name"), from, to, date: g("date"), time: g("time"), risk: g("risk"), size: g("size"), vip: g("vip") }));
-    logAudit(actorLabel(), "Művelet létrehozva", `${p.id} – ${p.name}`); closeModal(); toast(`Összeállítva: ${p.name}`); navigate(`/command/${p.id}`);
+    const p = M.savePlan(M.generate({ kind: sso ? "sso" : g("kind"), type: g("type"), name: g("name"), from, to, date: g("date"), time: g("time"), risk: g("risk"), size: g("size"), count: +g("count") || undefined, vips: [...document.querySelectorAll(".wz-vips input:checked")].map((x) => x.value).concat(g("guest").split(",").map((x) => x.trim()).filter(Boolean)) }));
+    logAudit(actorLabel(), "Művelet létrehozva", `${p.id} – ${p.name}`); closeModal(); toast(`Összeállítva: ${p.name}`); navigate(`${currentPath().startsWith("/map") ? "/map" : "/command"}/${p.id}`);
   };
 }
 
 /* ================= EGY MŰVELET ================= */
 function detail(box, id) {
   const p0 = M.getPlan(id);
-  if (!p0) { box.innerHTML = `<div class="empty-state"><h3>Ez a művelet nem található</h3><a class="btn mt-2" href="#/command">Vissza</a></div>`; return; }
+  if (!p0) { box.innerHTML = `<div class="empty-state"><h3>Ez a művelet nem található</h3><a class="btn mt-2" href="#${base}">Vissza</a></div>`; return; }
   box.innerHTML = `<div class="cc" id="cc"><header class="cc-top" id="cc-top"></header><div class="cc-body"><section class="cc-mapbox"><div class="cc-map" id="cc-map"></div><div class="cc-tools" id="cc-tools"></div><div class="cc-view" id="cc-view"></div><div class="cc-hint" id="cc-hint" hidden></div><div class="cc-alerts" id="cc-alerts"></div><div class="cc-play" id="cc-play"></div><div class="cc-hud" id="cc-hud"></div><small class="cc-note">Közelítő domborzat</small></section><aside class="cc-side"><nav class="cc-tabs" id="cc-tabs"></nav><div class="cc-pane" id="cc-pane"></div></aside></div></div>`;
   const live = p0.status !== "TERV";
   ui = { box: box.firstElementChild, id, tab: live ? "vez" : "ert", tool: "pan", ut: "fo", jt: "poszt", col: COL[0], sel: null, draw: null, meas: null, picked: new Set(), play: 0, playing: false, hits: [], orbit: false, pick: null, hover: null, roadsOn: true, orderText: "", orderAt: null, undo: [] };
   const U = ui, map = (U.map = new TacMap(document.getElementById("cc-map"), {
-    onDraw: (m, x, t) => { const p = M.getPlan(id); if (!p) return; U.hits = drawPlan(m, p, { sel: U.sel, picked: U.picked, conv: { t: U.play }, t }); overlay(m, x, p); },
+    onDraw: (m, x, t) => { const p = M.getPlan(id); if (!p) return; U.hits = drawPlan(m, p, { sel: U.sel, picked: U.picked, conv: { t: U.play }, t }); over?.(m, x); overlay(m, x, p); },
     onClick: (w, s) => click(w, s), onMove: (k, w, s, e, moved) => move(k, w, s, moved),
     onView: () => { const c = document.getElementById("cc-north"); if (c) c.style.transform = `rotate(${-U.map.cam.b}rad)`; },
   }));
@@ -83,7 +85,7 @@ const plan = () => M.getPlan(ui.id), canEdit = () => hasRole("TRAINING"), allPts
 /* módosítás: másolaton dolgozik, visszavonható */
 function edit(f, quiet) { const p = plan(); if (!p || !canEdit()) return; ui.undo.push(JSON.stringify(p.draw)); if (ui.undo.length > 40) ui.undo.shift(); f(p); M.savePlan(p); if (!quiet) fresh(); else ui.map.redraw(); }
 export function fresh() {
-  if (!ui) return; const p = plan(); if (!p) { navigate("/command"); return; }
+  if (!ui) return; const p = plan(); if (!p) { navigate(base); return; }
   top(p); tabs(); tools(); playbar(); clockTick(); ui.map.redraw();
   const a = document.activeElement, typing = a && ui.box.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox" && a.type !== "range";
   if (!typing) pane();
@@ -91,11 +93,12 @@ export function fresh() {
 
 function top(p) {
   const e = M.evaluate(p), ed = canEdit(), n = p.phases[p.phase + 1];
-  document.getElementById("cc-top").innerHTML = `<a href="#/command" class="cc-back" aria-label="Vissza a műveletekhez">‹</a><div class="cc-title"><b>${esc(p.name)}</b><span>${esc(p.id)} · ${esc(p.date)} ${esc(p.time)} · ${esc(p.risk)} kockázat</span></div>${badge(p.status)}<div class="cc-clock"><small>${p.status === "TERV" ? "Kezdésig" : "Műveleti idő"}</small><b id="cc-h"></b></div>
-    <div class="cc-acts">${ed && p.status === "TERV" ? `<span class="cc-score ${e.score >= 80 ? "ok" : e.score >= 55 ? "mid" : "bad"}" title="${esc(e.verdict)}">${e.score}</span><button class="btn btn-gold btn-sm" data-a="start">Művelet indítása</button>` : ""}${ed && p.status === "ELO" ? (n ? `<button class="btn btn-gold btn-sm" data-a="next">Tovább: ${esc(n.text.length > 34 ? n.text.slice(0, 32) + "…" : n.text)}</button>` : "") + `<button class="btn btn-sm" data-a="hold">Felfüggesztés</button><button class="btn btn-danger btn-sm" data-a="end">Lezárás</button>` : ""}${ed && p.status === "SZUNET" ? `<button class="btn btn-gold btn-sm" data-a="hold">Folytatás</button><button class="btn btn-danger btn-sm" data-a="end">Lezárás</button>` : ""}<button class="btn btn-sm" data-a="brief">${p.status === "LEZART" ? "Jelentés" : "Eligazítás"}</button><button class="btn btn-sm" data-a="proj">Kivetítő</button></div>`;
+  document.getElementById("cc-top").innerHTML = `<a href="#${base}" class="cc-back" aria-label="Vissza a műveletekhez">‹</a><div class="cc-title"><b>${esc(p.name)}</b><span>${esc(p.id)} · ${esc(p.date)} ${esc(p.time)} · ${esc(p.risk)} kockázat</span></div>${badge(p.status)}<div class="cc-clock"><small>${p.status === "TERV" ? "Kezdésig" : "Műveleti idő"}</small><b id="cc-h"></b></div>
+    <div class="cc-acts">${ed && p.status === "TERV" ? `<span class="cc-score ${e.score >= 80 ? "ok" : e.score >= 55 ? "mid" : "bad"}" title="${esc(e.verdict)}">${e.score}</span><button class="btn btn-gold btn-sm" data-a="start">Művelet indítása</button>` : ""}${ed && p.status === "ELO" ? (n ? `<button class="btn btn-gold btn-sm" data-a="next">Tovább: ${esc(n.text.length > 34 ? n.text.slice(0, 32) + "…" : n.text)}</button>` : "") + `<button class="btn btn-sm" data-a="hold">Felfüggesztés</button><button class="btn btn-danger btn-sm" data-a="end">Lezárás</button>` : ""}${ed && p.status === "SZUNET" ? `<button class="btn btn-gold btn-sm" data-a="hold">Folytatás</button><button class="btn btn-danger btn-sm" data-a="end">Lezárás</button>` : ""}<button class="btn btn-sm" data-a="brief">${p.status === "LEZART" ? "Jelentés" : "Eligazítás"}</button><button class="btn btn-sm" data-a="proj">Kivetítő</button>${solo ? "" : `<button class="btn btn-sm" data-a="win">Külön ablak</button>`}</div>`;
 }
 function topClick(e) {
   const a = e.target.closest("[data-a]")?.dataset.a, p = plan(); if (!a) return;
+  if (a === "win" && !openWindow(`${base}/${p.id}`)) toast("A böngésző letiltotta az új ablakot. A címsor jobb szélén engedélyezheted.", "warn");
   if (a === "start") { const v = M.evaluate(p), bad = v.items.filter((x) => x.lvl === "hiba"); const go = () => { closeModal(); M.start(p); ui.tab = "vez"; fresh(); toast("A művelet elindult."); }; if (!bad.length) return go(); openModal(`<div class="modal-head"><h3>Hiányok vannak a tervben</h3><button class="modal-close" data-close-modal>×</button></div><ul class="cc-ev">${bad.map((x) => `<li class="hiba">${esc(x.text)}</li>`).join("")}</ul><div class="flex justify-between mt-2"><button class="btn" data-close-modal>Vissza a tervhez</button><button class="btn btn-gold" id="go">Indítás így is</button></div>`); document.getElementById("go").onclick = go; }
   if (a === "next") { M.setPhase(p, p.phase + 1); fresh(); } if (a === "hold") { M.hold(p); fresh(); }
   if (a === "end") { openModal(`<div class="modal-head"><h3>Művelet lezárása</h3><button class="modal-close" data-close-modal>×</button></div><div class="field"><label>Eredmény</label><select id="en-r">${opt(["Sikeres", "Részben sikeres", "Sikertelen", "Megszakítva"])}</select></div><div class="field"><label>Összegzés</label><textarea id="en-t" rows="4"></textarea></div><div class="flex justify-between"><button class="btn" data-close-modal>Mégse</button><button class="btn btn-gold" id="go">Lezárás</button></div>`); document.getElementById("go").onclick = () => { M.finish(plan(), [document.getElementById("en-r").value, document.getElementById("en-t").value.trim()].filter(Boolean).join(". ")); closeModal(); fresh(); showText("Műveleti jelentés", M.report(plan())); }; }
@@ -174,7 +177,7 @@ const fld = (l, h) => `<label class="cc-f"><span>${l}</span>${h}</label>`, inp =
 function pane() {
   const p = plan(), el = document.getElementById("cc-pane"), ed = canEdit() && p.status !== "LEZART", y = el.scrollTop, PP = getPersonnel(), team = [["", "Senki"], ...p.people.map((x) => [x.id, M.who(p, x.id)])]; let h = "";
   if (ui.tab === "vez") h = command(p);
-  if (ui.tab === "ert") { const e = M.evaluate(p); h = `<div class="cc-eval"><div class="cc-ring" style="--v:${e.score};--c:${e.score >= 80 ? "#4ec98a" : e.score >= 55 ? "#e0b04a" : "#ff5a4d"}"><b>${e.score}</b></div><div><b>${e.verdict}</b><p>A terv minden módosításnál újraértékelődik.</p></div></div><ul class="cc-ev">${e.items.map((x) => `<li class="${x.lvl}">${esc(x.text)}${x.fix && ed ? `<button data-fix="${x.fix}">Javítsd</button>` : ""}</li>`).join("")}</ul><button class="btn btn-block" data-ask="Értékeld részletesen a ${esc(p.id)} műveletet: mi a leggyengébb pontja, és mit javítanál?">ARGUS véleménye</button>`; }
+  if (ui.tab === "ert") { const e = M.evaluate(p); h = `<div class="cc-eval"><div class="cc-ring" style="--v:${e.score};--c:${e.score >= 80 ? "#4ec98a" : e.score >= 55 ? "#e0b04a" : "#ff5a4d"}"><b>${e.score}</b></div><div><b>${e.verdict}</b><p>A terv minden módosításnál újraértékelődik.</p></div></div><ul class="cc-ev">${e.items.map((x) => `<li class="${x.lvl}">${esc(x.text)}${x.fix && ed ? `<button data-fix="${x.fix}">Javítsd</button>` : ""}</li>`).join("")}</ul><button class="btn btn-block" data-ask="Értékeld részletesen a ${esc(p.id)} műveletet: mi a leggyengébb pontja, és mit javítanál?">PRAETOR véleménye</button>`; }
   if (ui.tab === "adat") h = ed ? `${fld("Név", inp("name", p.name))}${fld("Fajta", sel("kind", Object.entries(M.KINDS), p.kind))}<div class="cc-2">${fld("Nap", inp("date", p.date, 'type="date"'))}${fld("Kezdés", inp("time", p.time, 'type="time"'))}</div>${fld("Helyszín", inp("place", p.place))}${fld("Kockázat", sel("risk", M.RISKS, p.risk))}<div class="cc-2">${fld("Rádiócsatorna", inp("channel", p.channel))}${fld("Tartalék csatorna", inp("backupChannel", p.backupChannel))}</div>${fld("Cél", `<textarea data-k="goal" rows="3">${esc(p.goal)}</textarea>`)}${fld("Megjegyzés", `<textarea data-k="notes" rows="3">${esc(p.notes)}</textarea>`)}<h4>Célkitűzések</h4>${p.objectives.map((o) => `<div class="cc-li"><input data-l="objectives" data-i="${o.id}" data-k="text" value="${esc(o.text)}"><button data-del="objectives" data-i="${o.id}" aria-label="Törlés">×</button></div>`).join("")}<button class="btn btn-sm" data-add="objectives">+ Célkitűzés</button><h4>Mentés és másolás</h4><div class="cc-bt"><button class="btn btn-sm" data-x="copy">Másolat készítése</button><button class="btn btn-danger btn-sm" data-x="del">Művelet törlése</button></div>` : `<dl class="cc-dl">${[["Cél", p.goal], ["Helyszín", p.place], ["Rádió", `${p.channel}. csatorna, tartalék: ${p.backupChannel}.`], ["Megjegyzés", p.notes], ["Eredmény", p.result]].filter((x) => x[1]).map((x) => `<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join("")}</dl>`;
   if (ui.tab === "emb") h = p.people.map((x) => { const q = PP.find((y) => y.usssId === x.usssId); return `<details class="cc-p" data-d="${x.id}" ${ui.open === x.id ? "open" : ""}><summary><b>${esc(M.who(p, x.id))}</b><span>${esc(x.vip ? "Védett személy" : x.role || "Nincs beosztás")}</span></summary>${ed ? `${fld("Ember", `<select data-l="people" data-i="${x.id}" data-k="usssId">${opt([["", x.usssId ? "Nincs megadva" : x.name], ...PP.map((y) => [y.usssId, `${y.name} (${y.usssId})`])], x.usssId)}</select>`)}<div class="cc-2">${fld("Hívójel", `<input data-l="people" data-i="${x.id}" data-k="call" value="${esc(x.call)}">`)}${fld("Beosztás", `<select data-l="people" data-i="${x.id}" data-k="role">${opt([["", "–"], ...BEO.map((b) => [b, b])], x.role)}</select>`)}</div><div class="cc-2">${fld("Fegyver", `<select data-l="people" data-i="${x.id}" data-k="weapon">${opt([["", "–"], ...FEGY.map((b) => [b, b])], x.weapon)}</select>`)}${fld("Csapat", `<input data-l="people" data-i="${x.id}" data-k="team" value="${esc(x.team)}">`)}</div>${fld("Feladat", `<textarea data-l="people" data-i="${x.id}" data-k="task" rows="2">${esc(x.task)}</textarea>`)}<button class="btn btn-danger btn-sm" data-del="people" data-i="${x.id}">Kivétel a műveletből</button>` : `<p>${esc(x.task)}</p>`}${q ? `<p class="cc-why">${esc(q.position)}${x.why ? ` · ${esc(x.why)}` : ""}</p>` : ""}</details>`; }).join("") + (ed ? `<div class="cc-bt"><button class="btn btn-sm" data-add="people">+ Ember</button><button class="btn btn-sm" data-add="vip">+ Védett személy</button><button class="btn btn-sm" data-x="fill">Üres helyek betöltése</button></div>` : "");
   if (ui.tab === "konv") h = `${ed ? `<div class="cc-2">${fld("Sebesség, km/h", inp("convoy.speed", p.convoy.speed, 'inputmode="numeric"'))}${fld("Követési távolság, m", inp("convoy.gap", p.convoy.gap, 'inputmode="numeric"'))}</div><div class="cc-bt">${Object.keys(KSAB).map((k) => `<button class="btn btn-sm" data-size="${k}">${k} konvoj</button>`).join("")}<button class="btn btn-sm" data-x="seat">Ültetés magától</button></div>` : ""}<div class="cc-cars">${p.convoy.cars.map((c, i) => `<details class="cc-p" data-d="${c.id}" ${ui.open === c.id ? "open" : ""}><summary><i style="background:${c.t === "limo" ? "#d2ae52" : AUTO[c.t][3]}"></i><b>${i + 1}. ${esc(c.name)}</b><span>${c.seats.filter(Boolean).length}/${c.seats.length} hely</span></summary><p class="cc-why">${AUTO[c.t][4]}</p>${c.seats.map((s, k) => fld(AUTO[c.t][1][k], ed ? `<select data-seat="${c.id}" data-i="${k}">${opt(team, s)}</select>` : `<b>${esc(M.who(p, s) || "Üres")}</b>`)).join("")}${ed ? `${fld("Rendszám", `<input data-car="${c.id}" value="${esc(c.plate)}">`)}<div class="cc-bt"><button class="btn btn-sm" data-mv="-1" data-i="${c.id}">Előrébb</button><button class="btn btn-sm" data-mv="1" data-i="${c.id}">Hátrébb</button><button class="btn btn-danger btn-sm" data-dc="${c.id}">Törlés</button></div>` : ""}</details>`).join("")}</div>${ed ? fld("Jármű hozzáadása", `<select data-ac><option value="">Válassz…</option>${opt(Object.entries(AUTO).map(([k, v]) => [k, v[0]]))}</select>`) : ""}`;
@@ -218,8 +221,8 @@ async function paneClick(e) {
     case "ck": if (val("ck-n")) edit((q) => q.checks.push({ id: newId("L"), text: val("ck-n"), own: "", ok: false })); return;
     case "seat": return edit((q) => M.seat(q)); case "fill": return edit((q) => fillGaps(q)); case "conv": return edit((q) => { q.convoy.route = ui.sel; }); case "rdel": return edit((q) => { q.draw = q.draw.filter((r) => r.id !== ui.sel); ui.sel = null; });
     case "route": { await loadGeo(); const a = M.place(val("rt-a")), c = M.place(val("rt-b")); if (!a || !c) return toast("Adj meg két ismert helyet vagy koordinátát.", "warn"); edit((q) => M.addRoutes(q, a, c, { avoid: danger(q) })); return ui.map.fit(allPts(plan()), 1.45); }
-    case "copy": { const q = JSON.parse(JSON.stringify(p)), n = M.blank(`${p.name} (másolat)`, p.kind); Object.assign(q, { id: n.id, name: n.name, status: "TERV", phase: -1, startedAt: "", endedAt: "", heldAt: "", result: "", createdAt: n.createdAt, createdBy: n.createdBy }); q.phases.forEach((f) => (f.done = "")); q.objectives.forEach((o) => (o.state = "nyitott")); q.checks.forEach((c) => (c.ok = false)); M.savePlan(q); return navigate(`/command/${q.id}`); }
-    case "del": openModal(`<div class="modal-head"><h3>Művelet törlése</h3><button class="modal-close" data-close-modal>×</button></div><p>${esc(p.name)} a naplójával és a parancsaival együtt mindenkinél törlődik. Nem visszavonható.</p><div class="flex justify-between mt-2"><button class="btn" data-close-modal>Mégse</button><button class="btn btn-danger" id="go">Törlés</button></div>`); document.getElementById("go").onclick = () => { closeModal(); M.deletePlan(p.id); toast("Művelet törölve"); navigate("/command"); };
+    case "copy": { const q = JSON.parse(JSON.stringify(p)), n = M.blank(`${p.name} (másolat)`, p.kind); Object.assign(q, { id: n.id, name: n.name, status: "TERV", phase: -1, startedAt: "", endedAt: "", heldAt: "", result: "", createdAt: n.createdAt, createdBy: n.createdBy }); q.phases.forEach((f) => (f.done = "")); q.objectives.forEach((o) => (o.state = "nyitott")); q.checks.forEach((c) => (c.ok = false)); M.savePlan(q); return navigate(`${base}/${q.id}`); }
+    case "del": openModal(`<div class="modal-head"><h3>Művelet törlése</h3><button class="modal-close" data-close-modal>×</button></div><p>${esc(p.name)} a naplójával és a parancsaival együtt mindenkinél törlődik. Nem visszavonható.</p><div class="flex justify-between mt-2"><button class="btn" data-close-modal>Mégse</button><button class="btn btn-danger" id="go">Törlés</button></div>`); document.getElementById("go").onclick = () => { closeModal(); M.deletePlan(p.id); toast("Művelet törölve"); navigate(base); };
   }
 }
 const danger = (p) => p.draw.filter((r) => r.k === "jel" && r.t === "veszely").map((r) => ({ c: r.pts[0], r: 200 }));

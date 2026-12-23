@@ -13,10 +13,12 @@ const base = new Map();      // k -> a szerver utolsó ismert értéke
 const sent = new Map();      // n -> visszaigazolásra váró módosítás
 const dirty = new Map();     // k -> időzítő
 const listeners = new Set();
-export const live = { mode: "local", connected: false, users: [], ai: false, active: false, pending: 0, rtt: null };
+export const live = { mode: "local", connected: false, users: [], ai: false, free: false, active: false, pending: 0, rtt: null };
 
 export const onLive = (f) => { listeners.add(f); return () => listeners.delete(f); };
 const emit = (type, data) => [...listeners].forEach((f) => { try { f(type, data); } catch (e) { console.error(e); } });
+/* Ugyanannak a böngészőnek egy másik ablaka módosított: helyi módban ez frissíti az élő oldalakat. */
+export const poke = (keys) => emit("change", keys);
 export const bindStore = (s) => { store = s; };
 export const token = () => sessionStorage.getItem(TOKEN_KEY) || "";
 export const isLive = () => on;
@@ -35,6 +37,7 @@ export async function probe() {
     const res = await fetch(API, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" }, body: '{"type":"status"}' });
     clearTimeout(t);
     const s = res.ok ? await res.json() : null;
+    live.free = !!(s && s.free);
     if (s && s.live) { live.mode = "live"; live.ai = !!s.ai; live.active = !!s.active; }
   } catch { /* marad a helyi mód */ }
   return live.mode;
