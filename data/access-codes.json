@@ -1,1 +1,31 @@
-[]
+[
+  {
+    "usssId": "USSS-131",
+    "role": "ADMIN",
+    "code": "Sterling",
+    "sections": [
+      "command",
+      "sso",
+      "ai",
+      "personnel",
+      "matrix",
+      "instructors",
+      "plans",
+      "protocols",
+      "recruitment",
+      "locations",
+      "map",
+      "readiness",
+      "operations/reports",
+      "operations/events",
+      "operations/assignments",
+      "operations/protectees",
+      "operations/advance",
+      "operations/protection-levels",
+      "investigations",
+      "operations/succession",
+      "operations/calendar",
+      "admin"
+    ]
+  }
+]
