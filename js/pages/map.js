@@ -1,16 +1,16 @@
 /* MŰVELETTERVEZŐ – teljes képernyős tervezőtérkép.
    Bal oldalt a műveletek és a rétegek, középen a műholdas, 3D-s térkép, jobbra a nyitott művelet kezelője
    (ugyanaz a nézet, mint a Műveleti központban, külön címmel, így a kettő egymástól függetlenül nyitva lehet). */
-import { getLocations, getDistricts, upsertDistrict, deleteDistrict } from "../store.js?v=105";
-import { hasRole, hasSection, actorLabel } from "../auth.js?v=105";
-import { esc, toast, openModal, closeModal } from "../utils.js?v=105";
-import { navigate } from "../router.js?v=105";
-import { TacMap } from "../ops/map3d.js?v=105";
-import { JEL } from "../ops/const.js?v=105";
-import { fromPct, toUV, loadGeo, nearestPlace, fmtDist } from "../ops/geo.js?v=105";
-import * as M from "../ops/model.js?v=105";
-import { renderCommand, wizard, stop, redraw } from "./command.js?v=105";
-import { openLocationForm } from "./locations.js?v=105";
+import { getLocations, getDistricts, upsertDistrict, deleteDistrict } from "../store.js?v=106";
+import { hasRole, hasSection, actorLabel } from "../auth.js?v=106";
+import { esc, toast, openModal, closeModal } from "../utils.js?v=106";
+import { navigate } from "../router.js?v=106";
+import { TacMap } from "../ops/map3d.js?v=106";
+import { JEL } from "../ops/const.js?v=106";
+import { fromPct, toUV, loadGeo, nearestPlace, fmtDist } from "../ops/geo.js?v=106";
+import * as M from "../ops/model.js?v=106";
+import { renderCommand, wizard, stop, redraw } from "./command.js?v=106";
+import { openLocationForm } from "./locations.js?v=106";
 
 const MAP = "los-santos", LAY = [["hely", "Védett helyszínek"], ["korzet", "Körzetek"], ["terv", "Többi művelet"]];
 let on = { hely: true, korzet: true, terv: true }, rail = null, V = null;
@@ -61,7 +61,7 @@ function drawRail(pid) {
     if (d.n === "uj") wizard(); if (d.n === "sso") wizard("rajtautes"); if (d.n === "ures") navigate(`/map/${M.savePlan(M.blank()).id}`);
     if (d.dd) { deleteDistrict(d.dd, actorLabel()); toast("Körzet törölve"); }
     const t = d.site ? sites().find((l) => l.id === d.site) : d.dist ? districts().find((l) => l.id === d.dist) : null;
-    if (t) { if (pid) { const C = await import("./command.js?v=105"); C.flyTo(t.p, 700, .9); } else { V.map.fly({ x: t.p[0], y: t.p[1], d: 900, p: .85 }); if (d.site) card({ ...t, site: true }); } if (innerWidth <= 900) document.getElementById("pl-tog").click(); }
+    if (t) { if (pid) { const C = await import("./command.js?v=106"); C.flyTo(t.p, 700, .9); } else { V.map.fly({ x: t.p[0], y: t.p[1], d: 900, p: .85 }); if (d.site) card({ ...t, site: true }); } if (innerWidth <= 900) document.getElementById("pl-tog").click(); }
   };
 }
 

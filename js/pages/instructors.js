@@ -18,10 +18,10 @@
    képzési dokumentum ezeket EGY modulként kezeli, két követelményszinttel.
    Itt ezért egy közös, virtuális kulccsal (H/I/J) jelenik meg egyetlen
    sorként — a két szint csak jegyzetként szerepel alatta. */
-import { ref, getModuleInstructor, setModuleInstructor, getInstructors, getInstructor, getInstructorsForModule, createInstructor, updateInstructor, deleteInstructor, moduleByCode, levelLabel } from "../store.js?v=105";
-import { teachers } from "../ops/model.js?v=105";
-import { hasRole, actorLabel } from "../auth.js?v=105";
-import { esc, toast, openModal, closeModal, applyBranding } from "../utils.js?v=105";
+import { ref, getModuleInstructor, setModuleInstructor, getInstructors, getInstructor, getInstructorsForModule, createInstructor, updateInstructor, deleteInstructor, moduleByCode, levelLabel } from "../store.js?v=106";
+import { teachers } from "../ops/model.js?v=106";
+import { hasRole, actorLabel } from "../auth.js?v=106";
+import { esc, toast, openModal, closeModal, applyBranding } from "../utils.js?v=106";
 
 /* Ezek a kódok maradnak szabad szöveges mezők, kikerülve a nyilvántartás
    jelölőnégyzetes rendszeréből. */

@@ -5,15 +5,15 @@
    alapján. Az eszközök mindkét esetben ugyanazok, és a felhasználó saját
    jogosultságával futnak.
    ========================================================================== */
-import { getPersonnel, getTrainingPlans, getTrainingPlan, updateTrainingPlan, deleteTrainingPlan, allModulesFlat, moduleByCode, createOperationRecord, getOperationRecords, OPERATION_TYPES, upsertPerson, setModuleTheory, setModulePractical, upsertLocation, logAudit, THEORY_PASS_THRESHOLD } from "../store.js?v=105";
-import { hasRole, hasSection, actorLabel, currentSession } from "../auth.js?v=105";
-import { API, live, token, onLive } from "../live.js?v=105";
-import { navigate, currentPath, solo } from "../router.js?v=105";
-import { openModal, closeModal, esc } from "../utils.js?v=105";
-import { loadGeo, plain, fmtDist, fmtTime, lineLength, nearestPlace, toUV } from "../ops/geo.js?v=105";
-import { BEO, FEGY, JEL, KSAB, HELY } from "../ops/const.js?v=105";
-import * as M from "../ops/model.js?v=105";
-import * as S from "../ops/sso.js?v=105";
+import { getPersonnel, getTrainingPlans, getTrainingPlan, updateTrainingPlan, deleteTrainingPlan, allModulesFlat, moduleByCode, createOperationRecord, getOperationRecords, OPERATION_TYPES, upsertPerson, setModuleTheory, setModulePractical, upsertLocation, logAudit, THEORY_PASS_THRESHOLD } from "../store.js?v=106";
+import { hasRole, hasSection, actorLabel, currentSession } from "../auth.js?v=106";
+import { API, live, token, onLive } from "../live.js?v=106";
+import { navigate, currentPath, solo } from "../router.js?v=106";
+import { openModal, closeModal, esc } from "../utils.js?v=106";
+import { loadGeo, plain, fmtDist, fmtTime, lineLength, nearestPlace, toUV } from "../ops/geo.js?v=106";
+import { BEO, FEGY, JEL, KSAB, HELY } from "../ops/const.js?v=106";
+import * as M from "../ops/model.js?v=106";
+import * as S from "../ops/sso.js?v=106";
 
 export const argus = { state: "idle", log: [], feed: [], level: 0, voice: localStorage.getItem("argus_voice") !== "0", hands: false, lastPlan: null, partial: "", started: Date.now(), hud: {}, engine: () => (live.mode === "live" && live.ai ? "claude" : live.free ? "free" : "local"), auto: localStorage.getItem("argus_auto") === "1", draft: "", pending: null };
 export const NAME = "PRAETOR", CORE = { claude: "Claude Opus 5.6", free: "Gemma 4 (ingyenes)", local: "Beépített szabályok" };
@@ -83,7 +83,7 @@ const TOOL = {
   parancs: { d: "Parancs kiadása az élő művelet egységeinek; a telefonjukon, gépükön azonnal megjelenik, és nyugtázniuk kell.", s: obj({ azonosito: str("művelet azonosítója"), kinek: arr(str("hívójel, név, csapat vagy 'mindenki'"), "címzettek"), szoveg: str("a parancs"), hely: str("célpont, ha van") }, ["azonosito", "kinek", "szoveg"]),
     async f(a) { need(); sec("command"); await loadGeo(); const p = planOf(a.azonosito); if (p.status !== "ELO") throw new Error("Csak élő műveletben lehet parancsot adni."); const u = [...new Set(a.kinek.flatMap((k) => unitOf(p, k)))]; if (!u.length) throw new Error(`Nincs ilyen egység. Egységek: ${M.units(p.id).map((x) => x.name).join(", ")}`); const o = M.order(p, u.map((x) => x.id), a.szoveg, a.hely ? spot(a.hely).p : null); return `Kiadva: ${o.map((x) => x.toName).join(", ")}`; } },
   ertekeles: { d: "Művelet gépi ellenőrzése: pontszám és hiánylista, élő műveletnél riasztások is. javitsd=true esetén a pótolható hiányokat ki is javítja.", s: obj({ azonosito: str("művelet azonosítója"), javitsd: { type: "boolean", description: "javítsa is ki" } }, ["azonosito"]),
-    async f(a) { sec("command"); let p = planOf(a.azonosito); if (a.javitsd) { need(); await loadGeo(); const C = await import("../pages/command.js?v=105"); for (let i = 0; i < 4; i++) { const x = M.evaluate(p).items.find((y) => y.fix && y.lvl !== "ok"); if (!x) break; C.fix(p, x.fix); } C.fillGaps(p); if (p.convoy.cars.length) M.seat(p); M.savePlan(p); } const e = M.evaluate(p); return { pontszam: e.score, dontes: e.verdict, tetelek: e.items.map((x) => `[${x.lvl}] ${x.text}`), riasztasok: M.liveCheck(p).map((x) => x.text) }; } },
+    async f(a) { sec("command"); let p = planOf(a.azonosito); if (a.javitsd) { need(); await loadGeo(); const C = await import("../pages/command.js?v=106"); for (let i = 0; i < 4; i++) { const x = M.evaluate(p).items.find((y) => y.fix && y.lvl !== "ok"); if (!x) break; C.fix(p, x.fix); } C.fillGaps(p); if (p.convoy.cars.length) M.seat(p); M.savePlan(p); } const e = M.evaluate(p); return { pontszam: e.score, dontes: e.verdict, tetelek: e.items.map((x) => `[${x.lvl}] ${x.text}`), riasztasok: M.liveCheck(p).map((x) => x.text) }; } },
   kikepzes_letrehozas: { d: "Kiképzési terv létrehozása. Amit kihagysz, azt a tényleges vizsgaeredményekből pótolja (kinek kell, ki tanítsa, időrend, gyakorlatok).", s: obj({ cim: str("cím"), modulok: arr(str("modulkód, pl. A, K, F1"), "modulok"), resztvevok: arr(str("USSS-azonosító vagy név"), "résztvevők"), oktato: str("oktató neve"), nap: str("ÉÉÉÉ-HH-NN"), kezdes: str("ÓÓ:PP"), perc: num("teljes hossz percben"), hely: str("helyszín"), cel: str("cél"), program: arr(obj({ perc: num("hossz percben"), szoveg: str("mi történik") }, ["perc", "szoveg"]), "időrend"), szempontok: arr(str("mérhető szempont"), "értékelési szempontok"), megjegyzes: str("megjegyzés") }),
     f(a) { need(); sec("plans"); const bad = (a.modulok || []).filter((c) => !moduleByCode(c)); if (bad.length) throw new Error(`Nincs ilyen modul: ${bad.join(", ")}`); const t = M.makeTraining({ title: a.cim, modules: a.modulok, people: a.resztvevok?.map((x) => mustP(x).usssId), instructor: a.oktato ? tutor(a.oktato, a.modulok || []) : "", date: a.nap, time: a.kezdes, minutes: a.perc, place: a.hely, objectives: a.cel, steps: a.program?.map((x) => ({ min: x.perc, text: x.szoveg })), criteria: a.szempontok, notes: a.megjegyzes }); if (!t) throw new Error("Nem sikerült menteni."); navigate(`/plans/${t.id}`); return trainInfo(t); } },
   kikepzes_modositas: { d: "Kiképzési terv módosítása: adatok, állapot vagy egy résztvevő értékelése.", s: obj({ azonosito: str("kiképzés azonosítója"), cim: str("cím"), nap: str("ÉÉÉÉ-HH-NN"), kezdes: str("ÓÓ:PP"), hely: str("helyszín"), oktato: str("oktató"), allapot: str("állapot", ["TERVEZETT", "FOLYAMATBAN", "LEZÁRVA", "TÖRÖLVE"]), resztvevok: arr(str("USSS-azonosító vagy név"), "a teljes új névsor"), megjegyzes: str("megjegyzés"), ertekelt: str("akit értékelsz"), eredmeny: str("eredmény", ["Megfelelt", "Nem felelt meg"]), ertekeles: str("szöveges értékelés") }, ["azonosito"]),
@@ -100,7 +100,7 @@ const TOOL = {
   sso_kezeles: { d: "SSO-egység kezelése: készenléti fokozat, tag felvétele vagy módosítása, kivétele.", s: obj({ lepes: str("mit tegyen", ["keszenlet", "tag", "tag_ki"]), fokozat: str("készenléti fokozat", Object.keys(S.ALERT)), indok: str("indok"), ki: str("név vagy azonosító"), csoport: str("csoport", S.TEAMS.map((t) => t.id)), szakterulet: str("szakterület", S.SKILLS) }, ["lepes"]),
     f(a) { need(); sec("sso"); if (a.lepes === "keszenlet") return S.setAlert(a.fokozat || "NORMAL", a.indok || ""); const p = mustP(a.ki); if (a.lepes === "tag") return S.setMember(p.usssId, { ...(a.csoport ? { team: a.csoport } : {}), ...(a.szakterulet ? { skill: a.szakterulet } : {}) }); return S.dropMember(p.usssId); } },
   megnyitas: { d: "Oldal megnyitása a felhasználó képernyőjén, vagy a nyitott művelet térképének egy helyre mozgatása.", s: obj({ oldal: str("oldal", ["dashboard", "command", "sso", "ai", "personnel", "matrix", "plans", "protocols", "locations", "map", "recruitment", "readiness", "admin"]), azonosito: str("művelet, kiképzés vagy személy azonosítója"), terkepen: str("hely, ahová a térkép ugorjon") }),
-    async f(a) { if (a.terkepen) { await loadGeo(); const p = spot(a.terkepen), C = await import("../pages/command.js?v=105"); if (!C.openPlanId()) throw new Error("Nincs nyitott művelet, amelynek a térképén mutathatnám."); C.flyTo(p.p, 700, .95); return "Megmutatva."; } sec(a.oldal || "dashboard"); let i = a.azonosito || ""; if (i && a.oldal === "personnel") i = mustP(i).usssId; if (i && (a.oldal === "command" || a.oldal === "map")) i = planOf(i).id; navigate(`/${a.oldal || "dashboard"}${i ? "/" + i : ""}`); return "Megnyitva."; } },
+    async f(a) { if (a.terkepen) { await loadGeo(); const p = spot(a.terkepen), C = await import("../pages/command.js?v=106"); if (!C.openPlanId()) throw new Error("Nincs nyitott művelet, amelynek a térképén mutathatnám."); C.flyTo(p.p, 700, .95); return "Megmutatva."; } sec(a.oldal || "dashboard"); let i = a.azonosito || ""; if (i && a.oldal === "personnel") i = mustP(i).usssId; if (i && (a.oldal === "command" || a.oldal === "map")) i = planOf(i).id; navigate(`/${a.oldal || "dashboard"}${i ? "/" + i : ""}`); return "Megnyitva."; } },
   kijelzo: { d: "A saját nagy kijelződ (AI-oldal) feliratainak és tábláinak átírása: címsor, középső felirat, bal és jobb tábla. Használd, ha a felhasználó mutatni kér valamit, vagy ha egy összefoglaló táblán áttekinthetőbb. A tábla sorai rövidek legyenek. Az 'alap' visszaállítja az élő rendszeradatokat.", s: obj({ hol: str("melyik rész", ["cim", "alcim", "kozep", "bal", "jobb", "alap"]), szoveg: str("cim, alcim vagy kozep szövege, táblánál a tábla címe"), sorok: arr(obj({ nev: str("sor neve"), ertek: str("érték"), szin: str("szín", ["zold", "arany", "piros", "kek", "feher"]) }, ["nev", "ertek"]), "a tábla sorai, legfeljebb 9") }, ["hol"]),
     f(a) { if (a.hol === "alap") argus.hud = {}; else argus.hud = { ...argus.hud, [a.hol]: a.hol === "bal" || a.hol === "jobb" ? { cim: a.szoveg || "", sorok: (a.sorok || []).slice(0, 9) } : String(a.szoveg || "").slice(0, 120) }; emit("hud"); if (a.hol !== "alap" && currentPath() !== "/ai" && hasSection("ai") && !/^\/(command|map)\//.test(currentPath())) navigate("/ai"); return "A kijelző átírva."; } },
   torles: { d: "Művelet vagy kiképzés törlése, csak kifejezett kérésre. A felhasználónak a képernyőn meg kell erősítenie.", s: obj({ mit: str("mit", ["muvelet", "kikepzes"]), azonosito: str("azonosító") }, ["mit", "azonosito"]),
@@ -178,7 +178,7 @@ export async function ask(text) {
   text = String(text || "").trim(); if (!text) return; if (argus.state === "think") return; hush(); say("user", text); ctl = new AbortController(); setState("think");
   try { if (argus.engine() === "claude") { try { return await claude(text); } catch (e) { if (e.code !== "nincs_kulcs") throw e; live.ai = false; } }
     if (argus.engine() === "free") { try { return await freeAi(text); } catch (e) { if (e.name === "AbortError") throw e; if (e.ran) throw new Error(`${e.message} Az addig elvégzett lépések megmaradtak.`); say("tool", "Gondolkodó AI", { st: "hiba", err: `${e.message} A beépített szabályokkal válaszolok.` }); } }
-    const { local } = await import("./local.js?v=105"); const r = await local(text, { run: async (n, i) => { const s = say("tool", TOOL_LABEL[n], { st: "fut" }); try { const x = await runTool(n, i); s.st = "kész"; emit("log"); return x; } catch (e) { s.st = "hiba"; s.err = e.message; emit("log"); throw e; } } }); done(say("argus", r)); }
+    const { local } = await import("./local.js?v=106"); const r = await local(text, { run: async (n, i) => { const s = say("tool", TOOL_LABEL[n], { st: "fut" }); try { const x = await runTool(n, i); s.st = "kész"; emit("log"); return x; } catch (e) { s.st = "hiba"; s.err = e.message; emit("log"); throw e; } } }); done(say("argus", r)); }
   catch (e) { if (e.name === "AbortError") { setState("idle"); return; } done(say("argus", e.message || "Hiba történt.", { bad: true })); }
 }
 export function cancel() { ctl?.abort(); hush(); setState("idle"); }
@@ -186,25 +186,15 @@ export function newTalk() { cancel(); msgs = []; free = []; argus.pending = null
 
 /* ================= HANG ================= */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; export const canListen = !!SR; let rec = null, speakingId = 0;
-export function hush() { speakingId++; window.speechSynthesis?.cancel(); bedOff(); if (argus.state === "speak") setState("idle"); }
-/* PRAETOR hangja: a legmélyebb elérhető magyar férfihang, lassú, katonás tempóban, alatta mély moraj, elején-végén rádiójelzés. */
-let AC = null, bed = null;
-const pickVoice = () => { const v = speechSynthesis.getVoices().filter((x) => /^hu/i.test(x.lang)), f = (r) => v.find((x) => r.test(x.name)); return f(/tam[aá]s/i) || f(/szabolcs/i) || f(/male|férfi/i) || v[0]; };
+export function hush() { speakingId++; window.speechSynthesis?.cancel(); if (argus.state === "speak") setState("idle"); }
+/* PRAETOR hangja: tiszta, nyugodt, természetes magyar hang. Nincs torzítás, háttérzaj vagy jelzőhang. */
+const pickVoice = () => { const v = speechSynthesis.getVoices().filter((x) => /^hu/i.test(x.lang)), f = (r) => v.find((x) => r.test(x.name)); return f(/tam[aá]s/i) || f(/natural/i) || f(/szabolcs/i) || f(/male|férfi/i) || v[0]; };
 window.speechSynthesis?.getVoices();
-function radio(up) {
-  const t = AC.currentTime, n = AC.createBufferSource(), b = AC.createBuffer(1, AC.sampleRate * .09, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-  const f = AC.createBiquadFilter(), g = AC.createGain(); f.type = "bandpass"; f.frequency.value = 1700; f.Q.value = .8; g.gain.value = .11; n.buffer = b; n.connect(f).connect(g).connect(AC.destination); n.start(t);
-  [[up ? 392 : 294, .05], [up ? 588 : 196, .14]].forEach(([h, w]) => { const o = AC.createOscillator(), k = AC.createGain(); o.frequency.value = h; k.gain.setValueAtTime(0, t + w); k.gain.linearRampToValueAtTime(.05, t + w + .015); k.gain.exponentialRampToValueAtTime(.0004, t + w + .16); o.connect(k).connect(AC.destination); o.start(t + w); o.stop(t + w + .18); });
-}
-function bedOn() {
-  try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); AC.resume?.(); if (AC.state !== "running" || bed) return; radio(true); const g = AC.createGain(), f = AC.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 170; g.gain.setValueAtTime(0, AC.currentTime); g.gain.linearRampToValueAtTime(.075, AC.currentTime + .5); f.connect(g).connect(AC.destination); const o = [[48, "sawtooth"], [48.6, "sawtooth"], [96, "sine"]].map(([h, t]) => { const x = AC.createOscillator(); x.type = t; x.frequency.value = h; x.connect(f); x.start(); return x; }); bed = { g, o }; } catch { bed = null; }
-}
-function bedOff() { if (!bed) return; const b = bed, t = AC.currentTime; bed = null; b.g.gain.cancelScheduledValues(t); b.g.gain.setTargetAtTime(0, t, .12); b.o.forEach((x) => x.stop(t + .8)); radio(false); }
 export function speak(text) {
-  const y = window.speechSynthesis; if (!argus.voice || !y || !text) return again(); const id = ++speakingId; y.cancel(); bedOff();
-  const parts = text.replace(/```[\s\S]*?```/g, " ").replace(/https?:\S+/g, "").replace(/[*#_`>|]/g, "").replace(/PRAETOR/g, "Prétor").match(/[^.!?\n]+[.!?]*/g)?.filter((x) => x.trim()).slice(0, 14) || [], voice = pickVoice(), deep = /natural|online/i.test(voice?.name || ""); if (!parts.length) return again(); setState("speak"); bedOn();
-  const end = () => { if (id !== speakingId) return; bedOff(); setState("idle"); again(); };
-  parts.forEach((p, i, a) => { const u = new SpeechSynthesisUtterance(p.trim()); u.lang = "hu-HU"; if (voice) u.voice = voice; u.rate = .93; u.pitch = deep ? .62 : .45; u.onboundary = () => { argus.level = 1; }; if (i === a.length - 1) u.onend = u.onerror = end; y.speak(u); });
+  const y = window.speechSynthesis; if (!argus.voice || !y || !text) return again(); const id = ++speakingId; y.cancel();
+  const parts = text.replace(/```[\s\S]*?```/g, " ").replace(/https?:\S+/g, "").replace(/[*#_`>|]/g, "").replace(/PRAETOR/g, "Prétor").match(/[^.!?\n]+[.!?]*/g)?.filter((x) => x.trim()).slice(0, 14) || [], voice = pickVoice(); if (!parts.length) return again(); setState("speak");
+  const end = () => { if (id !== speakingId) return; setState("idle"); again(); };
+  parts.forEach((p, i, a) => { const u = new SpeechSynthesisUtterance(p.trim()); u.lang = "hu-HU"; if (voice) u.voice = voice; u.rate = 1; u.pitch = .95; u.onboundary = () => { argus.level = 1; }; if (i === a.length - 1) u.onend = u.onerror = end; y.speak(u); });
 }
 /* Beszéd után a szöveg a beviteli mezőbe kerül: te küldöd el, vagy a végén mondott „küldés” szóval. Magától csak akkor megy el, ha bekapcsolod. */
 function heard(t) {

@@ -1,5 +1,5 @@
 /* Terep, úthálózat, útvonaltervezés. Minden koordináta játékbeli méter. */
-import { CAL, HELY } from "./const.js?v=105";
+import { CAL, HELY } from "./const.js?v=106";
 
 const base = new URL("../../assets/maps/", import.meta.url);
 let T = null, R = null, loading = null;

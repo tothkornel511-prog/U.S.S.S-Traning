@@ -1,6 +1,6 @@
-import { getReadinessState, setReadinessState, READINESS_LEVELS, getAuditLog } from "../store.js?v=105";
-import { hasRole, actorLabel } from "../auth.js?v=105";
-import { esc, fmtDateTime, toast } from "../utils.js?v=105";
+import { getReadinessState, setReadinessState, READINESS_LEVELS, getAuditLog } from "../store.js?v=106";
+import { hasRole, actorLabel } from "../auth.js?v=106";
+import { esc, fmtDateTime, toast } from "../utils.js?v=106";
 
 export function renderReadiness(container) {
   const state = getReadinessState();
