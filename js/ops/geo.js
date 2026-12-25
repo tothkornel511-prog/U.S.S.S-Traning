@@ -1,5 +1,5 @@
 /* Terep, úthálózat, útvonaltervezés. Minden koordináta játékbeli méter. */
-import { CAL, HELY } from "./const.js?v=110";
+import { CAL, HELY } from "./const.js?v=111";
 
 const base = new URL("../../assets/maps/", import.meta.url);
 let T = null, R = null, loading = null;
@@ -27,7 +27,7 @@ export function loadGeo() {
 }
 /* Háztestek: [magasság, alaprajz (0 szögletes, 1 kör), szín, x, y, dx, dy, ...] fél méteres egységben; fák: x, y párok. */
 let houses = null;
-export const loadHouses = () => (houses ||= fetch(new URL("epuletek.json?v=110", base)).then((r) => { if (!r.ok) throw new Error("epuletek"); return r.json(); }).then((d) => ({
+export const loadHouses = () => (houses ||= fetch(new URL("epuletek.json?v=111", base)).then((r) => { if (!r.ok) throw new Error("epuletek"); return r.json(); }).then((d) => ({
   list: d.b.map((o) => { const p = [[o[3] / 2, o[4] / 2]]; for (let i = 5; i < o.length; i += 2) p.push([p.at(-1)[0] + o[i] / 2, p.at(-1)[1] + o[i + 1] / 2]); return { h: o[0], c: [(o[2] >> 8) * 17, ((o[2] >> 4) & 15) * 17, (o[2] & 15) * 17], p }; }),
   trees: new Int16Array(Uint8Array.from(atob(d.t), (c) => c.charCodeAt(0)).buffer),
 })).catch((e) => { houses = null; throw e; }));
@@ -51,7 +51,7 @@ let Q = null;
 export const EX = 1, real = () => Q;
 const loadReal = async () => {
   try {
-    if (!self.DecompressionStream) return; const u = new URL("varos/", base), [i, b] = await Promise.all([fetch(new URL("index.json?v=110", u)).then((r) => (r.ok ? r.json() : null)), fetch(new URL("racs.bin?v=110", u)).then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : null))]);
+    if (!self.DecompressionStream) return; const u = new URL("varos/", base), [i, b] = await Promise.all([fetch(new URL("index.json?v=111", u)).then((r) => (r.ok ? r.json() : null)), fetch(new URL("racs.bin?v=111", u)).then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : null))]);
     if (i && b) Q = { ...i, z: new Int16Array(b), set: new Set(i.c.map((c) => c.join())) };
   } catch { /* nélküle a műholdképes terep marad */ }
 };

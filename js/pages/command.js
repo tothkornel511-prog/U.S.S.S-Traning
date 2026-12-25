@@ -1,15 +1,15 @@
 /* MŰVELETI KÖZPONT – tervezés, élő vezetés, kivetítő. */
-import { esc, toast, openModal, closeModal, applyBranding } from "../utils.js?v=110";
-import { hasRole, currentSession, actorLabel } from "../auth.js?v=110";
-import { getPersonnel, logAudit, newId } from "../store.js?v=110";
-import { onLive } from "../live.js?v=110";
-import { navigate, currentPath, openWindow, solo } from "../router.js?v=110";
-import { TacMap } from "../ops/map3d.js?v=110";
-import { drawPlan, hitTest } from "../ops/draw.js?v=110";
-import { UTV, JEL, AUTO, KSAB, BEO, FEGY } from "../ops/const.js?v=110";
-import { hely, MOD, variants, loadGeo, route, through, placeOn, readXY, lineLength, dist, fmtDist, fmtTime, nearestPlace, nearestHospital } from "../ops/geo.js?v=110";
-import { hqForm } from "./hqform.js?v=110";
-import * as M from "../ops/model.js?v=110";
+import { esc, toast, openModal, closeModal, applyBranding } from "../utils.js?v=111";
+import { hasRole, currentSession, actorLabel } from "../auth.js?v=111";
+import { getPersonnel, logAudit, newId } from "../store.js?v=111";
+import { onLive } from "../live.js?v=111";
+import { navigate, currentPath, openWindow, solo } from "../router.js?v=111";
+import { TacMap } from "../ops/map3d.js?v=111";
+import { drawPlan, hitTest } from "../ops/draw.js?v=111";
+import { UTV, JEL, AUTO, KSAB, BEO, FEGY } from "../ops/const.js?v=111";
+import { hely, MOD, variants, loadGeo, route, through, placeOn, readXY, lineLength, dist, fmtDist, fmtTime, nearestPlace, nearestHospital } from "../ops/geo.js?v=111";
+import { hqForm } from "./hqform.js?v=111";
+import * as M from "../ops/model.js?v=111";
 
 const TOOLS = [["pan", "Kijelölés"], ["ut", "Útvonal"], ["jel", "Jelölő"], ["hq", "Székhely"], ["zona", "Rajz"], ["mer", "Mérés"]], RAJZ = [["zona", "Terület"], ["kor", "Kör"], ["nyil", "Nyíl"], ["szov", "Felirat"]];
 const HINT = { hq: "Kattints az épületre: ott veheted fel a székhelyet.", ut: "Kattints az indulásra, aztán a célra. A kész vonalat bárhol megfoghatod, és áthúzhatod egy másik útra.", jel: "Kattints oda, ahová a jelölő kerül.", zona: "Kattintsd körbe a területet, aztán Kész.", kor: "Kattints a közepére, aztán a szélére.", nyil: "Kattints a kezdőpontra, aztán oda, ahová mutat.", szov: "Kattints oda, ahová a felirat kerül.", mer: "Kattints két pontra.", hely: "Kattints a térképen a célpontra." };

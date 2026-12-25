@@ -1,7 +1,7 @@
 /* SSO – State Special Operations: állapot, tagok, készenlét. */
-import { readDoc, writeDoc, getPersonnel, logAudit } from "../store.js?v=110";
-import { actorLabel } from "../auth.js?v=110";
-import { plans, SSO_TYPES, STATUS, skill, fitness } from "./model.js?v=110";
+import { readDoc, writeDoc, getPersonnel, logAudit } from "../store.js?v=111";
+import { actorLabel } from "../auth.js?v=111";
+import { plans, SSO_TYPES, STATUS, skill, fitness } from "./model.js?v=111";
 export const COMMANDER = "USSS-118";
 export const ALERT = { NORMAL: ["Alapkészenlét", "#4ec98a", "Kiképzés és felkészülés, riasztásra 30 perc."], EMELT: ["Emelt készenlét", "#e0b04a", "Felszerelés kiosztva, riasztásra 10 perc."], AZONNALI: ["Azonnali bevetés", "#ff5a4d", "Az egység a gyülekezőponton, parancsra indul."] };
 export const TEAMS = [{ id: "parancsnoksag", name: "Parancsnokság", need: "Műveletvezető" }, { id: "alfa", name: "Alfa – behatolók", need: "CAT-ügynök" }, { id: "bravo", name: "Bravó – behatolók", need: "CAT-ügynök" }, { id: "overwatch", name: "Overwatch – mesterlövészek", need: "Mesterlövész" }, { id: "tamogatas", name: "Támogatás – mentő, híradó", need: "Mentőtiszt" }];

@@ -1,8 +1,8 @@
 /* Műholdas, dönthető 3D-s taktikai térkép – saját WebGL-motor, külső könyvtár nélkül.
    Ugyanaz a nézet a felülnézet (döntés 0°) és a 3D is; a rajzok a domborzatra simulnak. */
-import { EX, loadGeo, terrain, heightAt, surfaceAt, realAt, real, toUV, dist } from "./geo.js?v=110";
-import { City, COMMON } from "./city.js?v=110";
-import { Varos } from "./varos.js?v=110";
+import { EX, loadGeo, terrain, heightAt, surfaceAt, realAt, real, toUV, dist } from "./geo.js?v=111";
+import { City, COMMON } from "./city.js?v=111";
+import { Varos } from "./varos.js?v=111";
 
 const IMG = new URL("../../assets/maps/", import.meta.url), FOV = .62;
 const VS = `#version 300 es
@@ -80,7 +80,7 @@ export class TacMap {
     [[3, 0], [2, 12], [1, 20]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 24, o); }); gl.bindVertexArray(null);
   }
   resize() {
-    const r = this.box.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1) * [1, .8, .62][this.city?.low || 0]; if (!r.width) return;
+    const r = this.box.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1) * [1, .8, .62][this.still ? 0 : this.city?.low || 0]; if (!r.width) return;
     this.w = r.width; this.h = r.height; this.k = k;
     this.ok = Math.min(2, window.devicePixelRatio || 1); for (const [c, k] of [[this.gc, this.k], [this.oc, this.ok]]) { c.width = Math.round(r.width * k); c.height = Math.round(r.height * k); }
     if (this.gl) this.gl.viewport(0, 0, this.gc.width, this.gc.height);
@@ -123,9 +123,11 @@ export class TacMap {
   tick(t) {
     if (this.goal) { const g = this.goal, f = Math.min(1, (performance.now() - g.t0) / g.ms), e = f < .5 ? 4 * f ** 3 : 1 - (-2 * f + 2) ** 3 / 2; for (const k of ["x", "y", "p", "b"]) this.cam[k] = g.a[k] + (g.b[k] - g.a[k]) * e; this.cam.d = Math.exp(Math.log(g.a.d) + (Math.log(g.b.d) - Math.log(g.a.d)) * e); if (f >= 1) this.goal = null; this.dirty = true; }
     if (this.anim && t - (this.lt || 0) > 33) this.dirty = true;
+    // Mozgás közben gyengébb gépen kisebb felbontás; amint megáll a kép, teljes élességgel rajzol.
+    const ck = [this.cam.x, this.cam.y, this.cam.d, this.cam.p, this.cam.b].join(); if (ck !== this.ck) { this.ck = ck; this.ct = t; if (this.still) { this.still = false; this.resize(); } } else if (!this.still && this.city?.low && !this.anim && t - this.ct > 220) { this.still = true; this.resize(); }
     if (!this.dirty || !this.w) return;
-    // Gyengébb gépen magától visszavesz a részletességből, hogy a mozgás folyamatos maradjon.
-    const gap = t - (this.lp || 0); this.lp = t; if (this.city?.show && !document.hidden && !this.anim && gap < 400) { this.slow = gap > 48 ? (this.slow || 0) + 1 : Math.max(0, (this.slow || 0) - 1); if (this.slow > 14 && this.city.low < 2) { this.city.low++; this.slow = 0; this.resize(); } }
+    // Visszavesz a részletességből, ha a mozgás akadozik. A betöltés közbeni akadás nem számít.
+    const gap = t - (this.lp || 0); this.lp = t; if (this.city?.show && !document.hidden && !this.anim && gap < 400 && !this.varos?.busy) { this.slow = gap > 48 ? (this.slow || 0) + 1 : Math.max(0, (this.slow || 0) - 1); if (this.slow > 14 && this.city.low < 2) { this.city.low++; this.slow = 0; this.resize(); } }
     this.lt = t; this.dirty = false; this.paint(t);
   }
   paint(t = performance.now()) {
@@ -136,7 +138,7 @@ export class TacMap {
       const C = this.city, z = this.size || [2048, 2782], near = 8915 / z[0] / sc; C.frame(this, this.built !== false); C.shadows();
       gl.viewport(0, 0, this.gc.width, this.gc.height); gl.clearColor(.024, .035, .055, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); C.sky();
       gl.useProgram(this.pr); C.common({ u: this.u }); gl.uniform1i(this.u.q, 0); gl.uniformMatrix4fv(this.u.m, false, this.m); gl.uniform1f(this.u.ex, EX); const vr = this.varos && this.built !== false; if (vr) this.maskUp(); gl.uniform1i(this.u.rm, 2); if (this.mk) gl.uniform4f(this.u.rb, ...this.mk.b); gl.uniform1f(this.u.ra, vr && this.cam.d < 16000 ? Math.max(0, Math.min(1, (this.cam.p - .08) / .22), Math.min(1, (2600 - this.cam.d) / 700)) : 0); gl.uniform1f(this.u.flat2, this.cam.p < .08 ? 1 : 0); gl.uniform3f(this.u.px, 1 / z[0], 1 / z[1], near > .8 ? Math.min(.55, near * .45) : 0); gl.uniform1f(this.u.lit, Math.min(1, .25 + this.cam.p));
-      gl.bindVertexArray(this.va); gl.drawElements(gl.TRIANGLES, this.n, gl.UNSIGNED_SHORT, 0); if (vr) this.varos.draw(this, C.common, C.low); C.draw(this.m, this.mode === 1);
+      gl.bindVertexArray(this.va); gl.drawElements(gl.TRIANGLES, this.n, gl.UNSIGNED_SHORT, 0); if (vr) this.varos.draw(this, C.common, this.still ? 0 : C.low); C.draw(this.m, this.mode === 1);
     }
     else if (!gl && this.img && this.img.width) { const c = [[-3855.5, 8281.7], [5059.8, 8281.7], [-3855.5, -3948]].map((p) => this.pr3(p[0], p[1], 0)); if (c.every(Boolean)) { x.save(); x.transform((c[1][0] - c[0][0]) / this.img.width, (c[1][1] - c[0][1]) / this.img.width, (c[2][0] - c[0][0]) / this.img.height, (c[2][1] - c[0][1]) / this.img.height, c[0][0], c[0][1]); x.drawImage(this.img, 0, 0); x.restore(); } }
     this.rects = []; this.lq = [];

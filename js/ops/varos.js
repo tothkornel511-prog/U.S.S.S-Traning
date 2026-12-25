@@ -1,16 +1,19 @@
 /* A valódi város: a játékban felmért és lefényképezett 200 × 200 méteres részek.
    Részenként egy háló (.bin) és ugyanaz a textúra három méretben; mindig csak a közeli rész töltődik be élesen. */
-import { COMMON } from "./city.js?v=110";
-import { real } from "./geo.js?v=110";
-import { CAL } from "./const.js?v=110";
+import { COMMON } from "./city.js?v=111";
+import { real } from "./geo.js?v=111";
+import { CAL } from "./const.js?v=111";
 
-const base = new URL("../../assets/maps/varos/", import.meta.url), V = "?v=110";
+const base = new URL("../../assets/maps/varos/", import.meta.url), V = "?v=111";
 const F = (n) => (Number.isInteger(n) ? n + ".0" : String(n));
 const VS = `#version 300 es
 precision highp float;layout(location=0)in vec4 p;layout(location=1)in vec2 t;uniform mat4 m;uniform vec2 c;out vec2 v;out vec3 P;out float mh;void main(){v=t;mh=p.z*.01+200.;P=vec3(c+p.xy*.01,max(mh,-.3));gl_Position=m*vec4(P,1.);}`;
 const FS = `#version 300 es
 precision highp float;in vec2 v;in vec3 P;in float mh;out vec4 o;uniform sampler2D q;uniform sampler2D mu;uniform float al;uniform float lit;${COMMON}
-void main(){if(al<.99&&h21(floor(gl_FragCoord.xy)+.5)>al)discard;vec3 c=texture(q,v).rgb;float d=length(P-eye);vec3 N=normalize(cross(dFdx(P),dFdy(P)));float g=dot(c,vec3(.3,.59,.11));
+void main(){if(al<.99&&h21(floor(gl_FragCoord.xy)+.5)>al)discard;vec2 tx=1./vec2(textureSize(q,0));vec3 c=texture(q,v,-.6).rgb;float d=length(P-eye);
+ // élesítés: a szomszédos képpontokhoz képest, a helyi legsötétebb és legvilágosabb érték között tartva
+ {vec3 a1=texture(q,v+vec2(tx.x*1.5,0.),-.6).rgb,a2=texture(q,v-vec2(tx.x*1.5,0.),-.6).rgb,a3=texture(q,v+vec2(0.,tx.y*1.5),-.6).rgb,a4=texture(q,v-vec2(0.,tx.y*1.5),-.6).rgb;vec3 lo=min(c,min(min(a1,a2),min(a3,a4))),hi=max(c,max(max(a1,a2),max(a3,a4)));c=clamp(c+(c-(a1+a2+a3+a4)*.25)*1.5,lo-.05,hi+.05);}
+vec3 N=normalize(cross(dFdx(P),dFdy(P)));float g=dot(c,vec3(.3,.59,.11));
  if(mode>1.5){c=mix(vec3(g)*vec3(1.05,.9,.62)*.72,c,.1);}
  else if(night()){c=mix(vec3(g),c,.5)*vec3(.13,.165,.28);
   if(abs(N.z)<.35){vec2 w=vec2(dot(P.xy,normalize(vec2(-N.y,N.x))),P.z)/vec2(3.4,3.6);vec2 k=floor(w),f=fract(w);float on=step(.70,h21(k+floor(N.xy*3.)*7.))*step(3.,P.z);float a=smoothstep(.16,.24,f.x)*smoothstep(.16,.24,1.-f.x)*smoothstep(.22,.3,f.y)*smoothstep(.22,.3,1.-f.y);float fw=max(fwidth(w.x),fwidth(w.y));a=mix(a,.32,smoothstep(.25,.9,fw));on=mix(on,.3,smoothstep(.6,1.8,fw));c+=on*a*mix(vec3(1.,.72,.38),vec3(.75,.86,1.),step(.8,h21(k+3.)))*.62;}}
@@ -22,7 +25,7 @@ void main(){if(al<.99&&h21(floor(gl_FragCoord.xy)+.5)>al)discard;vec3 c=texture(
 
 export class Varos {
   constructor(gl, small, redraw) {
-    this.gl = gl; this.small = small; this.redraw = redraw; this.busy = 0; this.t = 0; this.keret = small ? 70e6 : 420e6; this.ani = gl.getExtension("EXT_texture_filter_anisotropic");
+    this.gl = gl; this.small = small; this.redraw = redraw; this.busy = 0; this.t = 0; this.keret = small ? 70e6 : 760e6; this.ani = gl.getExtension("EXT_texture_filter_anisotropic");
     const p = (this.p = gl.createProgram()); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error("város-árnyaló:", gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.linkProgram(p);
     this.u = Object.fromEntries(["m", "c", "q", "al", "mu", "lit", "mode", "eye", "fogp", "sm", "lm", "shOn"].map((n) => [n, gl.getUniformLocation(p, n)]));
     this.cells = real().c.map(([x, y]) => ({ x, y, n: `${x}_${y}`, tx: [null, null, null], st: [0, 0, 0], bin: 0, z0: 0, z1: 120 }));
@@ -41,7 +44,7 @@ export class Varos {
   }
   draw(map, common, low) {
     const gl = this.gl, { e, f, r, u, foc, tz } = map.v, cam = map.cam, flat = cam.p < .3, al = Math.max(Math.min(1, (cam.p - .08) / .22), Math.min(1, (2600 - cam.d) / 700)); this.on = al > 0 && cam.d < 16000; if (!this.on) return;
-    const hw = map.w / 2 / foc, hh = map.h / 2 / foc, kx = Math.hypot(1, hw), ky = Math.hypot(1, hh), k = (foc / 1400) * [1, .7, .45][low], near = [330 * k, 1300 * k], far = this.small ? 2600 + cam.d : 1e9, lat = [];
+    const hw = map.w / 2 / foc, hh = map.h / 2 / foc, kx = Math.hypot(1, hw), ky = Math.hypot(1, hh), k = foc * [1, .7, .45][low], near = [k / 1.5, k / .75], far = this.small ? 2600 + cam.d : 1e9, lat = [];
     for (const c of this.cells) {
       const z = (c.z0 + c.z1) / 2, R = Math.hypot(142, (c.z1 - c.z0) / 2), a = c.x - e[0], b = c.y - e[1], h = z - e[2], w = a * f[0] + b * f[1] + h * f[2], sx = a * r[0] + b * r[1], sy = a * u[0] + b * u[1] + h * u[2];
       c.d = Math.hypot(Math.max(0, Math.abs(a) - 100), Math.max(0, Math.abs(b) - 100), Math.max(0, e[2] - (flat ? tz : c.z1))); if (w < -R || Math.abs(sx) - w * hw > R * kx || Math.abs(sy) - w * hh > R * ky || c.d > far) continue; lat.push(c);

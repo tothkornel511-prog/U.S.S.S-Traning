@@ -1,18 +1,18 @@
 /* MŰVELETTERVEZŐ – teljes képernyős tervezőtérkép.
    Bal oldalt a műveletek és a rétegek, középen a műholdas, 3D-s térkép, jobbra a nyitott művelet kezelője
    (ugyanaz a nézet, mint a Műveleti központban, külön címmel, így a kettő egymástól függetlenül nyitva lehet). */
-import { deleteLocation, getLocations, upsertLocation, getDistricts, upsertDistrict, deleteDistrict } from "../store.js?v=110";
-import { hasRole, hasSection, actorLabel } from "../auth.js?v=110";
-import { esc, toast, openModal, closeModal } from "../utils.js?v=110";
-import { navigate } from "../router.js?v=110";
-import { TacMap } from "../ops/map3d.js?v=110";
-import { JEL } from "../ops/const.js?v=110";
-import { fromPct, toUV, loadGeo, readXY, nearestPlace, fmtDist } from "../ops/geo.js?v=110";
-import * as M from "../ops/model.js?v=110";
-import { ask, delPlan, renderCommand, wizard, stop, redraw } from "./command.js?v=110";
-import { known, movePlace, dropPlace, resetPlaces, deleteHq, hqs, saveHq, alapHq, hqIcon, nev, szin, EPULET } from "../ops/hq.js?v=110";
-import { hqForm } from "./hqform.js?v=110";
-import { openLocationForm } from "./locations.js?v=110";
+import { deleteLocation, getLocations, upsertLocation, getDistricts, upsertDistrict, deleteDistrict } from "../store.js?v=111";
+import { hasRole, hasSection, actorLabel } from "../auth.js?v=111";
+import { esc, toast, openModal, closeModal } from "../utils.js?v=111";
+import { navigate } from "../router.js?v=111";
+import { TacMap } from "../ops/map3d.js?v=111";
+import { JEL } from "../ops/const.js?v=111";
+import { fromPct, toUV, loadGeo, readXY, nearestPlace, fmtDist } from "../ops/geo.js?v=111";
+import * as M from "../ops/model.js?v=111";
+import { ask, delPlan, renderCommand, wizard, stop, redraw } from "./command.js?v=111";
+import { known, movePlace, dropPlace, resetPlaces, deleteHq, hqs, saveHq, alapHq, hqIcon, nev, szin, EPULET } from "../ops/hq.js?v=111";
+import { hqForm } from "./hqform.js?v=111";
+import { openLocationForm } from "./locations.js?v=111";
 
 const MAP = "los-santos", LAY = [["szek", "Állami szervek székhelyei"], ["ism", "Ismert helyek"], ["hely", "Védett helyszínek"], ["korzet", "Körzetek"], ["terv", "Többi művelet"]];
 let moving = false, on = { szek: true, ism: true, hely: true, korzet: true, terv: true }, rail = null, V = null;
@@ -67,11 +67,11 @@ function drawRail(pid) {
     if (d.vissza) return ask("Ismert helyek alaphelyzetbe", "Az áthelyezett és törölt ismert helyek visszakerülnek a játék eredeti helyére. A székhelyeket nem érinti.", () => { resetPlaces(); toast("Alaphelyzetben"); });
     if (d.n === "uj") wizard(); if (d.n === "sso") wizard("rajtautes"); if (d.n === "ures") navigate(`/map/${M.savePlan(M.blank()).id}`);
     if (d.alap) { const n = alapHq(); return toast(n ? `${n} ismert épület felvéve. Húzd vagy szerkeszd őket, ha nálatok máshol vannak.` : "Már mind fent van."); }
-    if (d.ujhq) { toast("Kattints a térképen az épületre."); if (V) V.addHq = true; else (await import("./command.js?v=110")).pickPoint((w) => hqForm({ p: w }, () => redraw())); return; }
-    if (d.hq) { const h = hqs().find((q) => q.id === d.hq); if (pid) (await import("./command.js?v=110")).flyTo(h.p, 500); else { V.map.fly({ x: h.p[0], y: h.p[1], d: 500 }); card({ ...h, hq: true }); } if (innerWidth <= 900) document.getElementById("pl-tog").click(); return; }
+    if (d.ujhq) { toast("Kattints a térképen az épületre."); if (V) V.addHq = true; else (await import("./command.js?v=111")).pickPoint((w) => hqForm({ p: w }, () => redraw())); return; }
+    if (d.hq) { const h = hqs().find((q) => q.id === d.hq); if (pid) (await import("./command.js?v=111")).flyTo(h.p, 500); else { V.map.fly({ x: h.p[0], y: h.p[1], d: 500 }); card({ ...h, hq: true }); } if (innerWidth <= 900) document.getElementById("pl-tog").click(); return; }
     if (d.dd) { deleteDistrict(d.dd, actorLabel()); toast("Körzet törölve"); }
     const t = d.site ? sites().find((l) => l.id === d.site) : d.dist ? districts().find((l) => l.id === d.dist) : null;
-    if (t) { if (pid) { const C = await import("./command.js?v=110"); C.flyTo(t.p, 700, 0); } else { V.map.fly({ x: t.p[0], y: t.p[1], d: 700 }); card({ ...t, [d.site ? "site" : "dist"]: true }); } if (innerWidth <= 900) document.getElementById("pl-tog").click(); }
+    if (t) { if (pid) { const C = await import("./command.js?v=111"); C.flyTo(t.p, 700, 0); } else { V.map.fly({ x: t.p[0], y: t.p[1], d: 700 }); card({ ...t, [d.site ? "site" : "dist"]: true }); } if (innerWidth <= 900) document.getElementById("pl-tog").click(); }
   };
 }
 

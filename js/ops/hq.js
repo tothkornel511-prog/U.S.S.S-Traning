@@ -1,8 +1,8 @@
 /* Állami szervek székhelyei és a hozzájuk tartozó épületek. Közös adat: aki szerkeszt, mindenkinek változtatja. */
-import { readDoc, writeDoc, newId, logAudit } from "../store.js?v=110";
-import { actorLabel } from "../auth.js?v=110";
-import { HELY } from "./const.js?v=110";
-import { hely, setPlaces } from "./geo.js?v=110";
+import { readDoc, writeDoc, newId, logAudit } from "../store.js?v=111";
+import { actorLabel } from "../auth.js?v=111";
+import { HELY } from "./const.js?v=111";
+import { hely, setPlaces } from "./geo.js?v=111";
 
 export const SZERV = { usss: ["U.S. Secret Service", "#d2ae52"], kormany: ["Kormány", "#f2efe7"], pd: ["Rendőrség", "#4da3ff"], sheriff: ["Seriffhivatal", "#c98a4a"], fib: ["Szövetségi nyomozók", "#8f7bff"], ems: ["Mentők", "#ff6b5e"], tuz: ["Tűzoltóság", "#ff9340"], hadsereg: ["Hadsereg", "#8fae5a"], birosag: ["Bíróság", "#cfd6e2"], borton: ["Büntetés-végrehajtás", "#a3917a"], hatar: ["Határőrség, vám", "#3fc0b0"], egyeb: ["Más szervezet", "#b9c4d6"] };
 export const EPULET = { hq: "Székhely", ors: "Őrs, kirendeltség", korhaz: "Kórház", garazs: "Garázs, járműtelep", heli: "Helikopter-leszálló", biztos: "Biztos ház", raktar: "Raktár, fegyverszoba", kikepzo: "Kiképzőközpont", mas: "Más épület" };

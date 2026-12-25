@@ -1,7 +1,7 @@
 /* Székhely felvétele és szerkesztése – a tervezőtérkép és a nyitott művelet is ezt az űrlapot használja. */
-import { esc, toast, openModal, closeModal } from "../utils.js?v=110";
-import { readXY } from "../ops/geo.js?v=110";
-import { SZERV, EPULET, saveHq, deleteHq, szin } from "../ops/hq.js?v=110";
+import { esc, toast, openModal, closeModal } from "../utils.js?v=111";
+import { readXY } from "../ops/geo.js?v=111";
+import { SZERV, EPULET, saveHq, deleteHq, szin } from "../ops/hq.js?v=111";
 
 export function hqForm(h, done = () => {}) {
   const uj = !h.id, o = (l, v) => Object.entries(l).map(([k, n]) => `<option value="${k}"${k === v ? " selected" : ""}>${esc(Array.isArray(n) ? n[0] : n)}</option>`).join("");

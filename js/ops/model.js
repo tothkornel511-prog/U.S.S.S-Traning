@@ -1,10 +1,10 @@
 /* Műveletek adatmodellje: tervek, élő vezetés, egységek, parancsok, napló, értékelés, tervkészítés.
    Mind a kezelőfelület, mind az AI-parancsnok ezeken a függvényeken keresztül dolgozik. */
-import { readDoc, writeDoc, newId, getPersonnel, getLocations, createTrainingPlan, getTrainingPlans, moduleByCode, getInstructors, getModuleInstructor, logAudit, THEORY_PASS_THRESHOLD } from "../store.js?v=110";
-import { actorLabel, currentSession } from "../auth.js?v=110";
-import { AUTO, KSAB, UTV, JEL } from "./const.js?v=110";
-import "./hq.js?v=110";
-import { hely, ownPlaces, route, twoRoutes, lineLength, dist, fmtDist, fmtTime, nearestHospital, nearestPlace, heightAt, circle, findPlace, fromPct, plain, roads } from "./geo.js?v=110";
+import { readDoc, writeDoc, newId, getPersonnel, getLocations, createTrainingPlan, getTrainingPlans, moduleByCode, getInstructors, getModuleInstructor, logAudit, THEORY_PASS_THRESHOLD } from "../store.js?v=111";
+import { actorLabel, currentSession } from "../auth.js?v=111";
+import { AUTO, KSAB, UTV, JEL } from "./const.js?v=111";
+import "./hq.js?v=111";
+import { hely, ownPlaces, route, twoRoutes, lineLength, dist, fmtDist, fmtTime, nearestHospital, nearestPlace, heightAt, circle, findPlace, fromPct, plain, roads } from "./geo.js?v=111";
 
 export const KINDS = { konvoj: "Konvoj, átszállítás", rendezveny: "Rendezvénybiztosítás", objektum: "Objektumvédelem", sso: "SSO különleges művelet", gyakorlat: "Kiképzési gyakorlat", egyeb: "Más művelet" };
 export const kindOf = (p) => p.kindName || KINDS[p.kind] || "Művelet";
