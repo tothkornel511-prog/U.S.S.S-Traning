@@ -1,1 +1,31 @@
-[]
+[
+  {
+    "usssId": "USSS-67",
+    "role": "ADMIN",
+    "code": "67676767",
+    "sections": [
+      "command",
+      "map",
+      "sso",
+      "ai",
+      "personnel",
+      "matrix",
+      "instructors",
+      "plans",
+      "protocols",
+      "recruitment",
+      "locations",
+      "readiness",
+      "operations/reports",
+      "operations/events",
+      "operations/assignments",
+      "operations/protectees",
+      "operations/advance",
+      "operations/protection-levels",
+      "investigations",
+      "operations/succession",
+      "operations/calendar",
+      "admin"
+    ]
+  }
+]
