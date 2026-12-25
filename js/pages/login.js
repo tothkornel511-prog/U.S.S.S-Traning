@@ -2,9 +2,9 @@ import {
   login, finalizeLogin, hasSuperAdminPin, setSuperAdminPin, verifySuperAdminPin,
   SUPER_ADMIN_ID, setSuperAdminCode, clearSuperAdminCode, clearSuperAdminPin,
   liveMode, livePin, activateLive,
-} from "../auth.js?v=106";
-import { getPerson } from "../store.js?v=106";
-import { esc, sealMark, applyBranding } from "../utils.js?v=106";
+} from "../auth.js?v=107";
+import { getPerson } from "../store.js?v=107";
+import { esc, sealMark, applyBranding } from "../utils.js?v=107";
 
 export function renderLogin(root, onSuccess) {
   root.innerHTML = `

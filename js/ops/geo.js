@@ -1,12 +1,12 @@
 /* Terep, úthálózat, útvonaltervezés. Minden koordináta játékbeli méter. */
-import { CAL, HELY } from "./const.js?v=106";
+import { CAL, HELY } from "./const.js?v=107";
 
 const base = new URL("../../assets/maps/", import.meta.url);
 let T = null, R = null, loading = null;
 export const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 export const lineLength = (p, closed) => { let h = 0; for (let i = 0; i < p.length - (closed ? 0 : 1); i++) h += dist(p[i], p[(i + 1) % p.length]); return h; };
 export const fmtDist = (m) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
-export const fmtTime = (s) => (s < 60 ? `${Math.round(s)} mp` : `${Math.floor(s / 60)} perc${Math.round(s % 60) ? ` ${Math.round(s % 60)} mp` : ""}`);
+export const fmtTime = (s) => ((s = Math.round(s)), 0) || (s < 60 ? `${Math.round(s)} mp` : `${Math.floor(s / 60)} perc${Math.round(s % 60) ? ` ${Math.round(s % 60)} mp` : ""}`);
 export const toUV = (x, y) => [(CAL.x0 + x * CAL.kx) / CAL.w, (CAL.y0 - y * CAL.ky) / CAL.h];
 export const fromPct = (px, py) => [((px / 100) * CAL.w - CAL.x0) / CAL.kx, (CAL.y0 - (py / 100) * CAL.h) / CAL.ky];
 export const inMap = (p) => { const [u, v] = toUV(p[0], p[1]); return u >= 0 && u <= 1 && v >= 0 && v <= 1; };
@@ -24,6 +24,18 @@ export function loadGeo() {
     const main = size.indexOf(Math.max(...size)); edges.forEach((e) => { e.off = comp[e.a] !== main; });
     R = { nodes, edges, adj };
   }).catch((e) => { loading = null; throw e; }));
+}
+/* Háztestek: [magasság, alaprajz (0 szögletes, 1 kör), szín, x, y, dx, dy, ...] fél méteres egységben; fák: x, y párok. */
+let houses = null;
+export const loadHouses = () => (houses ||= fetch(new URL("epuletek.json?v=107", base)).then((r) => { if (!r.ok) throw new Error("epuletek"); return r.json(); }).then((d) => ({
+  list: d.b.map((o) => { const p = [[o[3] / 2, o[4] / 2]]; for (let i = 5; i < o.length; i += 2) p.push([p.at(-1)[0] + o[i] / 2, p.at(-1)[1] + o[i + 1] / 2]); return { h: o[0], c: [(o[2] >> 8) * 17, ((o[2] >> 4) & 15) * 17, (o[2] & 15) * 17], p }; }),
+  trees: new Int16Array(Uint8Array.from(atob(d.t), (c) => c.charCodeAt(0)).buffer),
+})).catch((e) => { houses = null; throw e; }));
+/* Sokszög háromszögekre bontása: a csúcsok sorszámai. */
+export function ears(p) {
+  const x = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), out = [], v = p.map((_, i) => i); if (p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) < 0) v.reverse();
+  let g = 0; while (v.length > 3 && g++ < 400) { let ok = false; for (let i = 0; i < v.length; i++) { const a = v[(i + v.length - 1) % v.length], b = v[i], c = v[(i + 1) % v.length]; if (x(p[a], p[b], p[c]) <= 0 || v.some((k) => k !== a && k !== b && k !== c && x(p[a], p[b], p[k]) >= 0 && x(p[b], p[c], p[k]) >= 0 && x(p[c], p[a], p[k]) >= 0)) continue; out.push(a, b, c); v.splice(i, 1); ok = true; break; } if (!ok) v.splice(0, 1); }
+  if (v.length === 3) out.push(...v); return out;
 }
 export const terrain = () => T;
 export const roads = () => R;
@@ -95,6 +107,12 @@ export function route(from, to, opts = {}) {
   return { pts, len, edges: set, crosses: [...set].some(blocked), time: [...set].length ? len / 17 : 0 };
 }
 /* Fő + tartalék: a második lehetőleg más utakat használ. */
+/* Útvonal több kötelező ponton át. */
+export function through(way) { const out = []; for (let i = 1; i < way.length; i++) { const r = route(way[i - 1], way[i]), s = r ? r.pts : [way[i - 1], way[i]]; out.push(...(out.length ? s.slice(1) : s)); } return out; }
+/* A vonal mentén mért távolság a ponthoz legközelebbi helyig. */
+export function placeOn(pts, q) { let best = Infinity, at = 0, run = 0; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], l = dist(a, b) || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / (l * l))), d = dist([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], q); if (d < best) { best = d; at = run + l * t; } run += l; } return at; }
+/* „441.1, -982.5”, „X 441 Y -982” vagy a játékból másolt vector3(...) → [x, y] */
+export function readXY(t) { const n = String(t).replace(/vec(tor)?[234]/gi, "").match(/-?\d+(?:\.\d+)?/g); if (!n || n.length < 2) return null; const p = [+(+n[0]).toFixed(1), +(+n[1]).toFixed(1)]; return inMap(p) ? p : null; }
 export function twoRoutes(a, b, opts = {}) {
   const one = route(a, b, opts); if (!one) return [];
   const two = route(a, b, { ...opts, used: one.edges });

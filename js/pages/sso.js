@@ -1,11 +1,11 @@
 /* SSO – State Special Operations: készenlét, egység, bevetések. */
-import { esc, toast, applyBranding, fmtDateTime } from "../utils.js?v=106";
-import { hasRole } from "../auth.js?v=106";
-import { getPersonnel } from "../store.js?v=106";
-import { onLive } from "../live.js?v=106";
-import { STATUS, SSO_TYPES, skill, evaluate } from "../ops/model.js?v=106";
-import * as S from "../ops/sso.js?v=106";
-import { wizard } from "./command.js?v=106";
+import { esc, toast, applyBranding, fmtDateTime } from "../utils.js?v=107";
+import { hasRole } from "../auth.js?v=107";
+import { getPersonnel } from "../store.js?v=107";
+import { onLive } from "../live.js?v=107";
+import { STATUS, SSO_TYPES, skill, evaluate } from "../ops/model.js?v=107";
+import * as S from "../ops/sso.js?v=107";
+import { wizard } from "./command.js?v=107";
 const GEAR = ["HK 416", "AR-15", "Glock 18C", "Sokkoló", "Lámpa", "Mellény", "Rádió", "Elsősegélycsomag"], KEY = ["F2", "D", "F", "F1", "G2", "K"];
 export function renderSso(box) {
   const ed = hasRole("TRAINING"), P = getPersonnel(), pe = (i) => P.find((p) => p.usssId === i), st = S.state(), M = S.members(), al = S.ALERT[st.alert], ready = M.filter((m) => m.ready).length, act = S.missions(), opt = (l, v) => l.map(([a, b]) => `<option value="${esc(a)}"${a === v ? " selected" : ""}>${esc(b)}</option>`).join("");

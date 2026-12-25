@@ -6,8 +6,8 @@
    (lásd a lenti "TODO backend" jelzéseket).
    ========================================================================== */
 
-import { findAccessCode, getPerson } from "./store.js?v=106";
-import { live, liveLogin, liveActivate, liveLogout } from "./live.js?v=106";
+import { findAccessCode, getPerson } from "./store.js?v=107";
+import { live, liveLogin, liveActivate, liveLogout } from "./live.js?v=107";
 
 const SESSION_KEY = "usss_ets_v1_session";
 

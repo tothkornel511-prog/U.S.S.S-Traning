@@ -1,7 +1,7 @@
-import { getPersonnel, getProtocols, getLocations, getOperationRecords, getReadinessState, READINESS_LEVELS, readinessPercent, ref, getExams, examScoreSummary, getExamCategories } from "../store.js?v=106";
-import { hasRole, currentSession, ROLES } from "../auth.js?v=106";
-import { esc, avatarContent, sealMark, applyBranding } from "../utils.js?v=106";
-import { navigate } from "../router.js?v=106";
+import { getPersonnel, getProtocols, getLocations, getOperationRecords, getReadinessState, READINESS_LEVELS, readinessPercent, ref, getExams, examScoreSummary, getExamCategories } from "../store.js?v=107";
+import { hasRole, currentSession, ROLES } from "../auth.js?v=107";
+import { esc, avatarContent, sealMark, applyBranding } from "../utils.js?v=107";
+import { navigate } from "../router.js?v=107";
 
 export function renderDashboard(container) {
   const personnel = getPersonnel();

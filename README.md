@@ -30,6 +30,11 @@ Nincs build-lépés: tiszta HTML/CSS/vanilla JS ES modulok.
   is csatolható tervenként (max. 3 MB/fájl, legfeljebb 6 db — lásd lent)
 - **Oktatási jegyzőkönyvek** — automatikus azonosító (TR-2026-001…), résztvevők,
   amelyek a személyek képzési előzményébe is bekerülnek
+- **Térkép** — felülnézet teljes felbontással, 3D-ben domborzattal és 1737 háztesttel, árnyékkal, fákkal és utcafénnyel (`assets/maps/epuletek.json`).
+  A házak alakja és magassága a műholdkép tetőiből és árnyékaiból becsült, nem pontos mérés.
+  Minden pont húzható, beírható (a játékból másolt `vector3(...)` is), a jelölők nyilakkal léptethetők.
+- **PRAETOR hangja** — magyar neurális férfihang (Piper „Imre”), a böngészőben fut; az első
+  bekapcsoláskor kb. 90 MB-ot tölt le, utána a gépen marad.
 - **Védett helyszínek** — leírás, bejáratok, nagyítható/panozható térkép-előnézet
 - **Oktatók** — „Ki oktathat?” táblázat: csak az, aki a modulhoz fel van véve és az állomány aktív tagja
 - **Adminisztráció** — hozzáférés-kezelés, kódgenerálás, audit log
