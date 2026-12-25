@@ -2,10 +2,10 @@ import {
   getTrainingCategories, getTrainingCategory, createTrainingCategory, renameTrainingCategory, deleteTrainingCategory,
   getTrainingFiles, createTrainingFile, deleteTrainingFile,
   isImageAttachment, ATTACHMENT_MAX_UPLOAD_BYTES, formatFileSize,
-} from "../store.js?v=107";
-import { isSuperAdmin, actorLabel } from "../auth.js?v=107";
-import { esc, fmtDateTime, toast, openModal, closeModal, previewAttachment, uploadFileToGitHub } from "../utils.js?v=107";
-import { navigate } from "../router.js?v=107";
+} from "../store.js?v=108";
+import { isSuperAdmin, actorLabel } from "../auth.js?v=108";
+import { esc, fmtDateTime, toast, openModal, closeModal, previewAttachment, uploadFileToGitHub } from "../utils.js?v=108";
+import { navigate } from "../router.js?v=108";
 
 const DENIED = `<div class="denied"><div class="ic">⚠</div><h3>Hozzáférés megtagadva</h3><p class="text-low">A Training Center kizárólag a Super Admin fiók számára elérhető.</p></div>`;
 

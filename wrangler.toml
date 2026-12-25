@@ -33,4 +33,5 @@ binding = "AI"
 # Titkok, amiket a Cloudflare felületén kell felvenni (Settings → Variables and
 # Secrets → Add → típus: Secret). Ide SOHA ne írd be az értéküket:
 #   SETUP_CODE         – a Super Admin fiók első aktiválásához, te találod ki
-#   ANTHROPIC_API_KEY  – az AI-parancsnokhoz
+#   OPENROUTER_API_KEY – erősebb ingyenes AI (openrouter.ai, bankkártya nélkül)
+#   ANTHROPIC_API_KEY  – az AI-parancsnokhoz, fizetős, nem kötelező

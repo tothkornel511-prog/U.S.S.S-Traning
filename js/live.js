@@ -37,7 +37,7 @@ export async function probe() {
     const res = await fetch(API, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" }, body: '{"type":"status"}' });
     clearTimeout(t);
     const s = res.ok ? await res.json() : null;
-    live.free = !!(s && s.free);
+    live.free = !!(s && s.free); live.eros = !!(s && s.eros);
     if (s && s.live) { live.mode = "live"; live.ai = !!s.ai; live.active = !!s.active; }
   } catch { /* marad a helyi mód */ }
   return live.mode;

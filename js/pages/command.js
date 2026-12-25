@@ -1,14 +1,14 @@
 /* MŰVELETI KÖZPONT – tervezés, élő vezetés, kivetítő. */
-import { esc, toast, openModal, closeModal, applyBranding } from "../utils.js?v=107";
-import { hasRole, currentSession, actorLabel } from "../auth.js?v=107";
-import { getPersonnel, logAudit, newId } from "../store.js?v=107";
-import { onLive } from "../live.js?v=107";
-import { navigate, currentPath, openWindow, solo } from "../router.js?v=107";
-import { TacMap } from "../ops/map3d.js?v=107";
-import { drawPlan, hitTest } from "../ops/draw.js?v=107";
-import { UTV, JEL, AUTO, KSAB, BEO, FEGY, HELY } from "../ops/const.js?v=107";
-import { loadGeo, route, through, placeOn, readXY, lineLength, dist, fmtDist, fmtTime, nearestPlace, nearestHospital } from "../ops/geo.js?v=107";
-import * as M from "../ops/model.js?v=107";
+import { esc, toast, openModal, closeModal, applyBranding } from "../utils.js?v=108";
+import { hasRole, currentSession, actorLabel } from "../auth.js?v=108";
+import { getPersonnel, logAudit, newId } from "../store.js?v=108";
+import { onLive } from "../live.js?v=108";
+import { navigate, currentPath, openWindow, solo } from "../router.js?v=108";
+import { TacMap } from "../ops/map3d.js?v=108";
+import { drawPlan, hitTest } from "../ops/draw.js?v=108";
+import { UTV, JEL, AUTO, KSAB, BEO, FEGY, HELY } from "../ops/const.js?v=108";
+import { loadGeo, route, through, placeOn, readXY, lineLength, dist, fmtDist, fmtTime, nearestPlace, nearestHospital } from "../ops/geo.js?v=108";
+import * as M from "../ops/model.js?v=108";
 
 const TOOLS = [["pan", "Mozgatás"], ["ut", "Útvonal"], ["jel", "Jelölő"], ["zona", "Zóna"], ["kor", "Kör"], ["nyil", "Nyíl"], ["szov", "Felirat"], ["mer", "Mérés"]];
 const HINT = { ut: "Kattints az indulásra, aztán a célra: az útvonal magától az utakon megy. További kattintással meghosszabbítod.", jel: "Kattints oda, ahová a jelölő kerül.", zona: "Kattintsd körbe a területet, aztán Kész.", kor: "Kattints a közepére, aztán a szélére.", nyil: "Kattints a kezdőpontra, aztán oda, ahová mutat.", szov: "Kattints oda, ahová a felirat kerül.", mer: "Kattints két pontra.", hely: "Kattints a térképen a célpontra." };

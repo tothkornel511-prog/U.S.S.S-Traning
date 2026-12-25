@@ -92,11 +92,14 @@ Aktiválás a Cloudflare felületén (Worker → Settings → Variables and Secr
 Secret). **Az értékek soha ne kerüljenek ebbe a repóba:**
 
 1. `SETUP_CODE` — te találod ki, a Super Admin első aktiválásához kell
-2. `ANTHROPIC_API_KEY` — nem kötelező. Nélküle a PRAETOR a Cloudflare Workers AI ingyenes
+2. `OPENROUTER_API_KEY` — nem kötelező, ingyenes (openrouter.ai, bankkártya nem kell). Ezzel a
+   PRAETOR a jóval erősebb GLM-5.3 modellel gondolkodik, napi 50 kérésig; utána a Cloudflare
+   ingyenes modellje veszi át. A beszélgetés szövege ilyenkor a modellt futtató céghez kerül
+3. `ANTHROPIC_API_KEY` — nem kötelező, fizetős. A két AI-kulcs nélkül a PRAETOR a Cloudflare Workers AI ingyenes
    napi keretéből gondolkodik (az `[ai]` kötés a `wrangler.toml`-ban van, kulcs nem kell);
    ha a keret elfogy, a beépített szabályok válaszolnak
-3. Lépj be USSS-118-ként, add meg a `SETUP_CODE`-ot, majd az új kódot és PIN-t
-4. Az Adminisztráció → Hozzáférések oldalon adj kódot a többieknek
+4. Lépj be USSS-118-ként, add meg a `SETUP_CODE`-ot, majd az új kódot és PIN-t
+5. Az Adminisztráció → Hozzáférések oldalon adj kódot a többieknek
 
 ## GitHub Pages üzembe helyezés
 

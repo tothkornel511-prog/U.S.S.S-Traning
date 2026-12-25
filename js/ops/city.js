@@ -1,7 +1,7 @@
 /* A 3D-s város: háztestek, homlokzatok, vetett árnyék, fák, utcafények, égbolt.
    A TacMap (map3d.js) hívja; minden modell kódból készül, külső modellfájl nincs. */
-import { heightAt, inMap, loadHouses, ears, roads, dist } from "./geo.js?v=107";
-import { CAL } from "./const.js?v=107";
+import { heightAt, inMap, loadHouses, ears, roads, dist } from "./geo.js?v=108";
+import { CAL } from "./const.js?v=108";
 
 const SUN = [.522, .58, .625];                       // a műholdkép árnyékaival egyező irány
 const F = (n) => n.toFixed(6);

@@ -147,7 +147,8 @@ async function handleDataPut(githubToken, body) {
    Két titok kell hozzá a Cloudflare felületén (Settings → Variables and
    Secrets → Add → Secret):
      SETUP_CODE         – a Super Admin fiók első aktiválásához (te találod ki)
-     ANTHROPIC_API_KEY  – az AI-parancsnokhoz (nélküle a helyi elemző megy)
+     ANTHROPIC_API_KEY  – az AI-parancsnokhoz (nem kötelező, fizetős)
+     OPENROUTER_API_KEY – erősebb, ingyenes gondolkodó modell (nem kötelező)
    ========================================================================== */
 const SUPER_ADMIN_ID = "USSS-118";
 const SESSION_MS = 24 * 3600 * 1000;
@@ -376,7 +377,7 @@ export class UsssCenter {
     const b = await request.json(), ip = request.headers.get("X-Ip") || "?", out = (o) => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json" } });
     if (b.type === "status") {
       const active = !!(await this.state.storage.get("super"));
-      return out({ ok: true, live: active || !!(await secret(this.env.SETUP_CODE)), active, ai: !!(await secret(this.env.ANTHROPIC_API_KEY)), free: !!this.env.AI });
+      return out({ ok: true, live: active || !!(await secret(this.env.SETUP_CODE)), active, ai: !!(await secret(this.env.ANTHROPIC_API_KEY)), free: !!this.env.AI || !!(await secret(this.env.OPENROUTER_API_KEY)), eros: !!(await secret(this.env.OPENROUTER_API_KEY)) });
     }
     /* Amíg nincs aktiválva a közös belépés: szűk, címenkénti és napi keret. */
     if (b.type === "ai-free") {
@@ -505,6 +506,21 @@ const FREE_MODELS = [
   ["@cf/google/gemma-4-26b-a4b-it", { max_completion_tokens: 3500, chat_template_kwargs: { enable_thinking: true } }],
   ["@cf/openai/gpt-oss-120b", { max_completion_tokens: 3500, reasoning_effort: "medium" }],
 ];
+/* Erősebb ingyenes modellek az OpenRouteren (OPENROUTER_API_KEY titok). Csak ":free" modell
+   kerülhet ide, így a kulcs akkor sem költ, ha van egyenleg a fiókon. Az ingyenes keret napi 50
+   kérés; ha elfogy vagy a szolgáltató nem felel, a Cloudflare modelljei veszik át. */
+const STRONG_MODELS = ["z-ai/glm-5.3:free", "prime-intellect/intellect-4:free"];
+async function strongAi(key, messages, tools) {
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST", signal: AbortSignal.timeout(75000),
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ models: STRONG_MODELS, messages, tools, max_tokens: 9000, reasoning: { effort: "medium" } }),
+  });
+  const o = await res.json().catch(() => null);
+  if (!res.ok || !o || o.error) throw new Error(`${res.status} ${String(o?.error?.message || "").slice(0, 200)}`);
+  if (o.choices?.[0]?.finish_reason === "length") throw new Error("félbeszakadt válasz");
+  return { model: String(o.model || STRONG_MODELS[0]), ...readFree(o) };
+}
 function readFree(o) {
   const out = { text: "", think: "", calls: [] }, m = o?.choices?.[0]?.message || o || {};
   const args = (a) => (typeof a === "string" ? a : JSON.stringify(a || {}));
@@ -525,7 +541,8 @@ function readFree(o) {
   return out;
 }
 async function handleFree(b, env, center, fail, request) {
-  if (!env.AI) return fail("nincs_kulcs");
+  const strong = await secret(env.OPENROUTER_API_KEY);
+  if (!env.AI && !strong) return fail("nincs_kulcs");
   if (!b.free) return fail("nincs_kulcs");
   if (request.headers.get("Origin") !== ALLOWED_ORIGIN) return fail("Tiltott forrás.", 403);
   const st = await (await center({ type: "status" })).json();
@@ -534,10 +551,18 @@ async function handleFree(b, env, center, fail, request) {
   const messages = b.messages.filter((m) => m && ["user", "assistant", "tool"].includes(m.role));
   if (JSON.stringify(messages).length > 160000) return fail("Túl hosszú lett a beszélgetés, kezdj újat.");
   const tools = b.tools.map((t) => ({ type: "function", function: { name: String(t.name), description: String(t.description || ""), parameters: t.input_schema } }));
-  for (const [model, opt] of FREE_MODELS) {
+  const reply = (o) => new Response(JSON.stringify({ ok: true, ...o }), { headers: { ...corsHeaders(), "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  if (strong) {
+    try {
+      const o = await strongAi(strong, [{ role: "system", content: AI_SYSTEM }, ...messages], tools);
+      if (o.text || o.calls.length) return reply(o);
+      console.log("Üres AI-válasz", o.model);
+    } catch (e) { console.log("OpenRouter hiba", String(e && e.message || e)); }
+  }
+  for (const [model, opt] of env.AI ? FREE_MODELS : []) {
     try {
       const o = readFree(await env.AI.run(model, { messages: [{ role: "system", content: AI_SYSTEM }, ...messages], tools, ...opt }));
-      if (o.text || o.calls.length) return new Response(JSON.stringify({ ok: true, model, ...o }), { headers: { ...corsHeaders(), "Content-Type": "application/json", "Cache-Control": "no-store" } });
+      if (o.text || o.calls.length) return reply({ model, ...o });
       console.log("Üres AI-válasz", model);
     } catch (e) {
       const t = String(e && e.message || e);
