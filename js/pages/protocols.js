@@ -1,7 +1,7 @@
-import { getProtocols, getProtocol, getPersonnel, createProtocol, moduleByCode, allModulesFlat } from "../store.js?v=109";
-import { hasRole, actorLabel } from "../auth.js?v=109";
-import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal } from "../utils.js?v=109";
-import { navigate } from "../router.js?v=109";
+import { getProtocols, getProtocol, getPersonnel, createProtocol, moduleByCode, allModulesFlat } from "../store.js?v=110";
+import { hasRole, actorLabel } from "../auth.js?v=110";
+import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal } from "../utils.js?v=110";
+import { navigate } from "../router.js?v=110";
 
 export function renderProtocolsList(container) {
   const canEdit = hasRole("TRAINING");

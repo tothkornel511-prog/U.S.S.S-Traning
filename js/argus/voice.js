@@ -11,7 +11,7 @@ export const sentences = (t) => { const out = []; spoken(t).split(/\n+/).forEach
 export function unlock() { try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch { /* nincs hang */ } }
 ["pointerdown", "keydown"].forEach((e) => window.addEventListener(e, () => { if (AC) unlock(); }, { passive: true }));
 function worker(onLoad) {
-  if (W) return W; W = new Worker(new URL("./voice-worker.js?v=109", import.meta.url), { type: "module" });
+  if (W) return W; W = new Worker(new URL("./voice-worker.js?v=110", import.meta.url), { type: "module" });
   W.onerror = () => { W = null; up = false; voice.load = null; const j = job; job = null; j?.fail("A hang nem indult el."); };
   W.onmessage = ({ data: m }) => {
     if (m.load != null) { voice.load = m.load; onLoad?.(); return; } voice.load = null;

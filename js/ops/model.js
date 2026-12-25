@@ -1,11 +1,13 @@
 /* Műveletek adatmodellje: tervek, élő vezetés, egységek, parancsok, napló, értékelés, tervkészítés.
    Mind a kezelőfelület, mind az AI-parancsnok ezeken a függvényeken keresztül dolgozik. */
-import { readDoc, writeDoc, newId, getPersonnel, getLocations, createTrainingPlan, getTrainingPlans, moduleByCode, getInstructors, getModuleInstructor, logAudit, THEORY_PASS_THRESHOLD } from "../store.js?v=109";
-import { actorLabel, currentSession } from "../auth.js?v=109";
-import { AUTO, KSAB, HELY, UTV, JEL } from "./const.js?v=109";
-import { route, twoRoutes, lineLength, dist, fmtDist, fmtTime, nearestHospital, nearestPlace, heightAt, circle, findPlace, fromPct, plain, roads } from "./geo.js?v=109";
+import { readDoc, writeDoc, newId, getPersonnel, getLocations, createTrainingPlan, getTrainingPlans, moduleByCode, getInstructors, getModuleInstructor, logAudit, THEORY_PASS_THRESHOLD } from "../store.js?v=110";
+import { actorLabel, currentSession } from "../auth.js?v=110";
+import { AUTO, KSAB, UTV, JEL } from "./const.js?v=110";
+import "./hq.js?v=110";
+import { hely, ownPlaces, route, twoRoutes, lineLength, dist, fmtDist, fmtTime, nearestHospital, nearestPlace, heightAt, circle, findPlace, fromPct, plain, roads } from "./geo.js?v=110";
 
-export const KINDS = { konvoj: "Konvoj, átszállítás", rendezveny: "Rendezvénybiztosítás", objektum: "Objektumvédelem", sso: "SSO különleges művelet", gyakorlat: "Kiképzési gyakorlat" };
+export const KINDS = { konvoj: "Konvoj, átszállítás", rendezveny: "Rendezvénybiztosítás", objektum: "Objektumvédelem", sso: "SSO különleges művelet", gyakorlat: "Kiképzési gyakorlat", egyeb: "Más művelet" };
+export const kindOf = (p) => p.kindName || KINDS[p.kind] || "Művelet";
 export const RISKS = ["Alacsony", "Közepes", "Magas", "Kritikus"];
 export const STATUS = { TERV: "Tervezet", ELO: "Élő", SZUNET: "Felfüggesztve", LEZART: "Lezárva" };
 export const UNIT = { KESZ: ["Készen áll", "#8fa3bf"], UTON: ["Úton", "#4da3ff"], HELYSZIN: ["Helyszínen", "#4ec98a"], AKCIO: ["Akcióban", "#e8c887"], VISSZA: ["Visszavonul", "#b48cff"], LE: ["SÉRÜLT / LESZÁLLT", "#ff5a4d"] };
@@ -26,6 +28,13 @@ export function note(id, text, kind = "info") { writeDoc("op_log", [{ id: newId(
 export const units = (id) => readDoc("op_units", []).filter((x) => x.plan === id);
 export const orders = (id) => readDoc("op_orders", []).filter((x) => x.plan === id);
 
+/* ---- sablonok: egy terv bármikor újraindítható kiindulásként ---- */
+export const templates = () => readDoc("op_templates", []);
+const tiszta = (q) => { q.phases.forEach((f) => (f.done = "")); q.objectives.forEach((o) => (o.state = "nyitott")); q.checks.forEach((c) => (c.ok = false)); Object.assign(q, { status: "TERV", phase: -1, startedAt: "", endedAt: "", heldAt: "", result: "" }); return q; };
+export function saveTemplate(p, tnev) { const t = { ...tiszta(JSON.parse(JSON.stringify(p))), tid: newId("SB") + Date.now().toString(36), tnev }; writeDoc("op_templates", [t, ...templates()].slice(0, 60)); logAudit(actorLabel(), "Műveletsablon mentve", tnev); return t; }
+export function deleteTemplate(tid) { const t = templates().find((x) => x.tid === tid); writeDoc("op_templates", templates().filter((x) => x.tid !== tid)); if (t) logAudit(actorLabel(), "Műveletsablon törölve", t.tnev); }
+export function fromTemplate(tid, ch = {}) { const t = templates().find((x) => x.tid === tid), n = blank(ch.name || t.tnev, t.kind), q = JSON.parse(JSON.stringify(t)); delete q.tid; delete q.tnev; Object.assign(q, { id: n.id, name: n.name, date: ch.date || n.date, time: ch.time || t.time, createdAt: n.createdAt, createdBy: n.createdBy }); return savePlan(q); }
+
 /* Alapidő: ma 20:00, este hét után már holnap */
 export function soon() { const d = new Date(); if (d.getHours() >= 19) d.setDate(d.getDate() + 1); return { date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, time: "20:00" }; }
 export function blank(name, kind = "konvoj") {
@@ -38,7 +47,8 @@ export const person = (p, id) => p.people.find((x) => x.id === id);
 export const who = (p, id) => { const x = person(p, id); return x ? (x.call ? `${x.name} (${x.call})` : x.name) : ""; };
 export const mainRoute = (p) => p.draw.find((r) => r.id === p.convoy.route && r.k === "ut") || p.draw.find((r) => r.k === "ut" && r.t === "fo");
 export const travel = (m, kmh) => m / (Math.max(5, kmh) / 3.6);
-export const siteLocations = () => getLocations().filter((l) => l.map === "los-santos" && Number.isFinite(l.x) && Number.isFinite(l.y)).map((l) => ({ name: l.name, p: fromPct(l.x, l.y) }));
+export const siteLocations = () => ownPlaces().map((l) => ({ name: l.name, p: l.p })).concat(siteOnly());
+export const siteOnly = () => getLocations().filter((l) => l.map === "los-santos" && Number.isFinite(l.x) && Number.isFinite(l.y)).map((l) => ({ name: l.name, p: fromPct(l.x, l.y) }));
 export const place = (t) => findPlace(t, siteLocations());
 
 /* ---- állomány: ki mire alkalmas ---- */
@@ -111,7 +121,7 @@ export function addRoutes(p, from, to, { avoid = [], hospital = true, safe = tru
   if (safe) { const s = safeHouse(to.p, from.p); if (!p.draw.some((d) => d.k === "jel" && d.t === "biztos")) p.draw.push(shape("jel", "biztos", [s.p], `Biztos ház: ${s.name}`, { c: "#4da3ff" })); const q = route(to.p, s.p, { avoid, used: r[0]?.edges }); if (q) p.draw.push(shape("ut", "kim", q.pts, "Kimenekítési útvonal", { auto: true })); }
   return out;
 }
-function safeHouse(p, not) { const c = HELY.filter((h) => /rendőrség|FIB|Városháza|Zancudo/.test(h[0])).map((h) => ({ name: h[0], p: [h[1], h[2]] })).filter((h) => dist(h.p, p) > 400 && dist(h.p, not || [1e6, 1e6]) > 300); return c.sort((a, b) => dist(a.p, p) - dist(b.p, p))[0]; }
+function safeHouse(p, not) { const o = ownPlaces().filter((l) => l.biztos && dist(l.p, p) > 400 && dist(l.p, not || [1e6, 1e6]) > 300).sort((a, b) => dist(a.p, p) - dist(b.p, p))[0]; if (o) return o; const c = hely().filter((h) => /rendőrség|FIB|Városháza|Zancudo/.test(h[0])).map((h) => ({ name: h[0], p: [h[1], h[2]] })).filter((h) => dist(h.p, p) > 400 && dist(h.p, not || [1e6, 1e6]) > 300); return c.sort((a, b) => dist(a.p, p) - dist(b.p, p))[0]; }
 
 /* Létszám pontos beállítása: a hiányzó helyekre őrhelyet, CAT-ügynököt és személyi védőt ad, a többletet hátulról veszi ki. */
 export function resize(p, count, only, must) {

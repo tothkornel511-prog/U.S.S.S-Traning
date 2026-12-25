@@ -1,14 +1,15 @@
 /* Műholdas, dönthető 3D-s taktikai térkép – saját WebGL-motor, külső könyvtár nélkül.
    Ugyanaz a nézet a felülnézet (döntés 0°) és a 3D is; a rajzok a domborzatra simulnak. */
-import { loadGeo, terrain, heightAt, toUV, dist } from "./geo.js?v=109";
-import { City, COMMON } from "./city.js?v=109";
+import { EX, loadGeo, terrain, heightAt, surfaceAt, realAt, real, toUV, dist } from "./geo.js?v=110";
+import { City, COMMON } from "./city.js?v=110";
+import { Varos } from "./varos.js?v=110";
 
-const IMG = new URL("../../assets/maps/", import.meta.url), FOV = .62, EX = 1.35;
+const IMG = new URL("../../assets/maps/", import.meta.url), FOV = .62;
 const VS = `#version 300 es
 precision highp float;layout(location=0)in vec3 p;layout(location=1)in vec2 t;layout(location=2)in float l;uniform mat4 m;uniform float ex;out vec2 v;out float s;out vec3 P;void main(){v=t;s=l;P=vec3(p.xy,p.z*ex);gl_Position=m*vec4(P,1.);}`;
 const FS = `#version 300 es
-precision highp float;in vec2 v;in float s;in vec3 P;out vec4 o;uniform sampler2D q;uniform float lit;uniform vec3 px;uniform float flat2;${COMMON}
-void main(){vec3 c=texture(q,v).rgb;float d=length(P-eye);
+precision highp float;in vec2 v;in float s;in vec3 P;out vec4 o;uniform sampler2D q;uniform float lit;uniform vec3 px;uniform float flat2;uniform sampler2D rm;uniform vec4 rb;uniform float ra;${COMMON}
+void main(){if(ra>0.){vec2 k=(P.xy-rb.xy)/rb.zw;if(k.x>0.&&k.y>0.&&k.x<1.&&k.y<1.&&min(texture(rm,k).r,min(min(texture(rm,k+vec2(7.,0.)/rb.zw).r,texture(rm,k-vec2(7.,0.)/rb.zw).r),min(texture(rm,k+vec2(0.,7.)/rb.zw).r,texture(rm,k-vec2(0.,7.)/rb.zw).r)))>.5&&(ra>.99||h21(floor(gl_FragCoord.xy)+.5)<=ra))discard;}vec3 c=texture(q,v).rgb;float d=length(P-eye);
  if(px.z>0.){vec3 b=(texture(q,v+vec2(px.x,0.)).rgb+texture(q,v-vec2(px.x,0.)).rgb+texture(q,v+vec2(0.,px.y)).rgb+texture(q,v-vec2(0.,px.y)).rgb)*.25;c=clamp(c+(c-b)*px.z,0.,1.);}
  float g=dot(c,vec3(.3,.59,.11)),near=1.-smoothstep(150.,900.,d);c*=1.+near*((vn(P.xy*1.3)-.5)*.16+(vn(P.xy*4.7)-.5)*.10);c*=mix(1.,s,lit);if(flat2<.5&&mode<.5){float dk=(1.-smoothstep(.12,.36,g))*lit;c=mix(c,mix(vec3(g)*vec3(1.02,1.,.97),c,.35)*1.25+.02,dk*.8);c=mix(c,c*(1.-.24*smoothstep(.45,.95,g)),lit);}
  float sh=shade(P,vec3(0.,0.,1.));c*=mix(vec3(1.),mix(vec3(.40,.45,.56),vec3(1.),sh),smoothstep(.10,.42,g));
@@ -28,7 +29,7 @@ export class TacMap {
     this.cam = { x: 0, y: 0, d: 16000, p: 0, b: 0 }; this.goal = null; this.mode = 0; this.ready = false; this.dirty = true; this.anim = false; this.dead = false;
     this.initGl(); this.input();
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(box); this.resize();
-    loadGeo().then(() => { if (!this.dead) { this.mesh(); this.ready = true; this.redraw(); if (this.gl) this.city = new City(this.gl, Math.min(screen.width, screen.height) < 600, () => this.redraw()); } }).catch(() => { box.insertAdjacentHTML("beforeend", `<div class="tm-err">A térképadat nem töltődött be. Frissítsd az oldalt.</div>`); });
+    loadGeo().then(() => { if (!this.dead) { this.mesh(); this.ready = true; this.redraw(); if (this.gl) { const s = Math.min(screen.width, screen.height) < 600; this.city = new City(this.gl, s, () => this.redraw()); if (real()) { this.varos = new Varos(this.gl, s, () => this.redraw()); this.mask(); } } } }).catch(() => { box.insertAdjacentHTML("beforeend", `<div class="tm-err">A térképadat nem töltődött be. Frissítsd az oldalt.</div>`); });
     const loop = (t) => { if (this.dead) return; this.raf = requestAnimationFrame(loop); this.tick(t); };
     this.raf = requestAnimationFrame(loop);
   }
@@ -40,7 +41,7 @@ export class TacMap {
     if (!gl) { this.img = new Image(); this.img.onload = () => this.redraw(); this.img.src = new URL("sat-2048.webp", IMG); return; }
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, pr = (this.pr = gl.createProgram());
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
-    this.u = Object.fromEntries(["m", "ex", "mode", "eye", "fogp", "sm", "lm", "shOn", "lit", "px", "flat2", "q"].map((n) => [n, gl.getUniformLocation(pr, n)]));
+    this.u = Object.fromEntries(["m", "ex", "mode", "eye", "fogp", "sm", "lm", "shOn", "lit", "px", "flat2", "q", "rm", "rb", "ra"].map((n) => [n, gl.getUniformLocation(pr, n)]));
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) console.error("terep-árnyaló:", gl.getProgramInfoLog(pr));
     gl.enable(gl.DEPTH_TEST);
     this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([14, 26, 40]));
@@ -48,6 +49,15 @@ export class TacMap {
     const max = gl.getParameter(gl.MAX_TEXTURE_SIZE), small = Math.min(screen.width, screen.height) < 600;
     // A teljes felbontású kép (13 MB) csak akkor töltődik, amikor közel nagyítanak.
     load("sat-2048.webp").then(() => (max >= 6000 && !small && !this.dead ? load("sat-4096.webp") : null)).then(() => { this.full = max >= 8192 && !small && !this.dead ? () => { this.full = null; load("los-santos.webp"); } : null; this.redraw(); });
+  }
+  /* maszk: hol van felmért város – ott a műholdas terep kimarad, amint a rész betöltött */
+  mask() {
+    const gl = this.gl, c = real().c, X = c.map((q) => q[0]), Y = c.map((q) => q[1]), x0 = Math.min(...X) - 300, y0 = Math.min(...Y) - 300, w = (Math.max(...X) + 300 - x0) / 200, h = (Math.max(...Y) + 300 - y0) / 200; this.mk = { w, h, d: new Uint8Array(w * h), b: [x0, y0, w * 200, h * 200], n: -1 };
+    this.mt = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.mt); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE); gl.activeTexture(gl.TEXTURE0);
+  }
+  maskUp() {
+    const gl = this.gl, M = this.mk; let n = 0; for (const c of this.varos.cells) if (c.bin === 2 && c.tx.some(Boolean)) { M.d[((c.y - 100 - M.b[1]) / 200) * M.w + (c.x - 100 - M.b[0]) / 200] = 255; n++; } gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.mt);
+    if (n !== M.n) { M.n = n; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, M.w, M.h, 0, gl.RED, gl.UNSIGNED_BYTE, M.d); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); } gl.activeTexture(gl.TEXTURE0);
   }
   texture(i) {
     this.size = [i.width, i.height]; const gl = this.gl, two = true, ani = gl.getExtension("EXT_texture_filter_anisotropic");
@@ -80,6 +90,7 @@ export class TacMap {
 
   /* ---- kamera ---- */
   z(x, y) { return this.gl ? heightAt(x, y) * EX : 0; }
+  zs(x, y) { return this.gl ? surfaceAt(x, y) * EX : 0; }           // járható felszín: híd, alacsony tető
   update() {
     const c = this.cam, tz = this.z(c.x, c.y), sp = Math.sin(c.p), cp = Math.cos(c.p), sb = Math.sin(c.b), cb = Math.cos(c.b);
     // f: előre, r: jobbra, u: fel
@@ -92,11 +103,11 @@ export class TacMap {
   }
   /* világ → képernyő: [x, y, mélység] vagy null, ha a kamera mögött van */
   pr3(x, y, z) { const { e, r, u, f, foc, near } = this.v, a = x - e[0], b = y - e[1], c = z - e[2], w = a * f[0] + b * f[1] + c * f[2]; if (w < near) return null; return [this.w / 2 + ((a * r[0] + b * r[1]) / w) * foc, this.h / 2 - ((a * u[0] + b * u[1] + c * u[2]) / w) * foc, w]; }
-  at(x, y, up = 0) { return this.pr3(x, y, this.z(x, y) + up); }
+  at(x, y, up = 0) { return this.pr3(x, y, this.zs(x, y) + up); }
   world(px, py) {
     const { e, r, u, f, foc, tz } = this.v, a = (px - this.w / 2) / foc, b = (this.h / 2 - py) / foc, d = [f[0] + r[0] * a + u[0] * b, f[1] + r[1] * a + u[1] * b, f[2] + u[2] * b];
     if (d[2] > -.02) d[2] = -.02;
-    let z = tz, p; for (let i = 0; i < 14; i++) { const t = (z - e[2]) / d[2]; p = [e[0] + d[0] * t, e[1] + d[1] * t]; z += (this.z(p[0], p[1]) - z) * .7; }
+    let z = tz, p; for (let i = 0; i < 14; i++) { const t = (z - e[2]) / d[2]; p = [e[0] + d[0] * t, e[1] + d[1] * t]; z += (this.zs(p[0], p[1]) - z) * .7; }
     return p;
   }
   scale() { return this.cam.d / this.v.foc; }                      // méter / képpont a középpontban
@@ -124,19 +135,19 @@ export class TacMap {
     if (gl && this.n && this.city) {
       const C = this.city, z = this.size || [2048, 2782], near = 8915 / z[0] / sc; C.frame(this, this.built !== false); C.shadows();
       gl.viewport(0, 0, this.gc.width, this.gc.height); gl.clearColor(.024, .035, .055, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); C.sky();
-      gl.useProgram(this.pr); C.common({ u: this.u }); gl.uniform1i(this.u.q, 0); gl.uniformMatrix4fv(this.u.m, false, this.m); gl.uniform1f(this.u.ex, EX); gl.uniform1f(this.u.flat2, this.cam.p < .08 ? 1 : 0); gl.uniform3f(this.u.px, 1 / z[0], 1 / z[1], near > .8 ? Math.min(.55, near * .45) : 0); gl.uniform1f(this.u.lit, Math.min(1, .25 + this.cam.p));
-      gl.bindVertexArray(this.va); gl.drawElements(gl.TRIANGLES, this.n, gl.UNSIGNED_SHORT, 0); C.draw(this.m, this.mode === 1);
+      gl.useProgram(this.pr); C.common({ u: this.u }); gl.uniform1i(this.u.q, 0); gl.uniformMatrix4fv(this.u.m, false, this.m); gl.uniform1f(this.u.ex, EX); const vr = this.varos && this.built !== false; if (vr) this.maskUp(); gl.uniform1i(this.u.rm, 2); if (this.mk) gl.uniform4f(this.u.rb, ...this.mk.b); gl.uniform1f(this.u.ra, vr && this.cam.d < 16000 ? Math.max(0, Math.min(1, (this.cam.p - .08) / .22), Math.min(1, (2600 - this.cam.d) / 700)) : 0); gl.uniform1f(this.u.flat2, this.cam.p < .08 ? 1 : 0); gl.uniform3f(this.u.px, 1 / z[0], 1 / z[1], near > .8 ? Math.min(.55, near * .45) : 0); gl.uniform1f(this.u.lit, Math.min(1, .25 + this.cam.p));
+      gl.bindVertexArray(this.va); gl.drawElements(gl.TRIANGLES, this.n, gl.UNSIGNED_SHORT, 0); if (vr) this.varos.draw(this, C.common, C.low); C.draw(this.m, this.mode === 1);
     }
     else if (!gl && this.img && this.img.width) { const c = [[-3855.5, 8281.7], [5059.8, 8281.7], [-3855.5, -3948]].map((p) => this.pr3(p[0], p[1], 0)); if (c.every(Boolean)) { x.save(); x.transform((c[1][0] - c[0][0]) / this.img.width, (c[1][1] - c[0][1]) / this.img.width, (c[2][0] - c[0][0]) / this.img.height, (c[2][1] - c[0][1]) / this.img.height, c[0][0], c[0][1]); x.drawImage(this.img, 0, 0); x.restore(); } }
-    this.rects = [];
-    if (this.cb.onDraw) this.cb.onDraw(this, x, t);
+    this.rects = []; this.lq = [];
+    if (this.cb.onDraw) this.cb.onDraw(this, x, t); this.labels();
     if (this.cb.onView) this.cb.onView(this);
   }
 
   /* ---- rajzoló segédek ---- */
   path(pts, { closed, up = 0 } = {}) {                              // a terepre simuló vonal képernyőpontjai (szakaszokban)
     const step = Math.max(18, this.scale() * 26), out = [[]], n = pts.length - (closed ? 0 : 1);
-    const add = (p) => { const q = this.at(p[0], p[1], up); if (q && this.city && this.city.hidden([p[0], p[1], this.z(p[0], p[1]) + up + 1])) q.hid = true; if (q && Math.abs(q[0]) < 6000 && Math.abs(q[1]) < 6000) out[out.length - 1].push(q); else if (out[out.length - 1].length) out.push([]); };
+    const add = (p) => { const q = this.at(p[0], p[1], up); if (q && this.city && this.city.hidden([p[0], p[1], this.zs(p[0], p[1]) + up + 1])) q.hid = true; if (q && Math.abs(q[0]) < 6000 && Math.abs(q[1]) < 6000) out[out.length - 1].push(q); else if (out[out.length - 1].length) out.push([]); };
     if (pts.length) add(pts[0]);
     for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], k = this.cam.p > .15 ? Math.min(60, Math.ceil(dist(a, b) / step)) : 1; for (let j = 1; j <= k; j++) add([a[0] + ((b[0] - a[0]) * j) / k, a[1] + ((b[1] - a[1]) * j) / k]); }
     return out.filter((s) => s.length > 1);
@@ -149,7 +160,15 @@ export class TacMap {
     if (this.cam.p > .2) { const hi = pts.map((p) => this.at(p[0], p[1], height)); if (hi.every(Boolean)) { x.globalAlpha = alpha * .8; pts.map((_, i) => i).sort((a, b) => lo[b][2] - lo[a][2]).forEach((i) => { const j = (i + 1) % pts.length; poly([lo[i], lo[j], hi[j], hi[i]]); x.fill(); }); x.globalAlpha = .9; x.strokeStyle = color; x.lineWidth = 1.4; poly(hi); x.stroke(); } }
     x.globalAlpha = 1; this.stroke([[...lo, lo[0]]], color, 2.5);
   }
-  label(px, py, text, color = "#d2ae52", size = 12) { const x = this.ctx; x.font = `600 ${size}px Inter, sans-serif`; const w = x.measureText(text).width + 14, h = size + 9, hit = (y) => this.rects.some((r) => px - w / 2 < r[0] + r[2] && px + w / 2 > r[0] && y < r[1] + r[3] && y + h > r[1]); let n = 0; const y0 = py; while (hit(py) && n < 5) { n++; py = y0 + (n % 2 ? -1 : 1) * Math.ceil(n / 2) * (h + 3); } if (hit(py)) return null; this.rects.push([px - w / 2, py, w, h]); x.fillStyle = "rgba(6,8,12,.86)"; x.fillRect(px - w / 2, py, w, h); x.fillStyle = color; x.fillRect(px - w / 2, py, 2.5, h); x.fillStyle = "#f2efe7"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(text, px + 1, py + h / 2 + .5); return [px - w / 2, py, w, h]; }
+  /* A feliratok sorban állnak, és a kép végén kerülnek fel: a jelölőket és egymást nem takarják, ami nem fér el, az kimarad. */
+  label(px, py, text, color = "#d2ae52", size = 12, pri = 2, alt) { this.lq.push({ px, py, text, color, size, pri, alt }); }
+  labels() {
+    const x = this.ctx; this.lq.sort((a, b) => a.pri - b.pri).forEach(({ px, py, text, color, size, pri, alt }) => {
+      x.font = `600 ${size}px Inter, sans-serif`; const w = x.measureText(text).width + 14, h = size + 9, L = px - w / 2, free = ([l, y]) => !this.rects.some((r) => l < r[0] + r[2] && l + w > r[0] && y < r[1] + r[3] && y + h > r[1]);
+      const at = (alt ? [[L, py], [px + alt + 6, py - alt - 5 - h / 2], [px - alt - 6 - w, py - alt - 5 - h / 2], [L, py - 2 * alt - 10 - h]] : [[L, py], [L, py - h - 4], [L, py + h + 4]]), q = at.find(free) || (pri === 0 ? at[0] : null); if (!q) return;
+      this.rects.push([q[0], q[1], w, h]); x.fillStyle = "rgba(6,8,12,.86)"; x.fillRect(q[0], q[1], w, h); x.fillStyle = color; x.fillRect(q[0], q[1], 2.5, h); x.fillStyle = "#f2efe7"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(text, q[0] + w / 2 + 1, q[1] + h / 2 + .5);
+    }); this.lq = [];
+  }
   pin(p, icon, color, { size = 15, text, sel, up } = {}) {          // jelölő, döntött nézetben oszlopon áll
     const g = this.at(p[0], p[1]); if (!g) return null;
     const x = this.ctx, lift = (up ?? 34) * Math.min(1, Math.sin(this.cam.p) * 1.3), a = [g[0], g[1] - lift];
@@ -157,7 +176,7 @@ export class TacMap {
     if (lift > 4) { x.strokeStyle = color; x.lineWidth = 1.6; x.beginPath(); x.moveTo(g[0], g[1]); x.lineTo(a[0], a[1]); x.stroke(); x.fillStyle = color; x.beginPath(); x.ellipse(g[0], g[1], 4, 2, 0, 0, 7); x.fill(); }
     x.beginPath(); x.arc(a[0], a[1], size + (sel ? 3 : 0), 0, 7); x.fillStyle = "#0a0d13"; x.fill(); x.lineWidth = sel ? 3 : 2.2; x.strokeStyle = sel ? "#fff" : color; x.stroke();
     if (icon) { const k = size / 19; x.save(); x.translate(a[0] - 12 * k, a[1] - 12 * k); x.scale(k, k); x.lineWidth = 2.1; x.strokeStyle = color; x.lineJoin = x.lineCap = "round"; x.stroke(icon instanceof Path2D ? icon : new Path2D(icon)); x.restore(); }
-    if (text) this.label(a[0], a[1] + size + 5, text, color, 11.5);
+    this.rects.push([a[0] - size, a[1] - size, 2 * size, 2 * size]); if (text) this.label(a[0], a[1] + size + 5, text, color, 11.5, sel ? 0 : 1, size);
     return a;
   }
   car(p, ang, len, color) {                                         // jármű: közelről test, távolról nyíl

@@ -1,8 +1,8 @@
-import { getPersonnel, sortByRank, ref, moduleState, moduleByCode, levelLabel } from "../store.js?v=109";
-import { hasRole } from "../auth.js?v=109";
-import { esc, avatarContent, applyBranding } from "../utils.js?v=109";
-import { navigate } from "../router.js?v=109";
-import { openModuleDetail } from "./profile.js?v=109";
+import { getPersonnel, sortByRank, ref, moduleState, moduleByCode, levelLabel } from "../store.js?v=110";
+import { hasRole } from "../auth.js?v=110";
+import { esc, avatarContent, applyBranding } from "../utils.js?v=110";
+import { navigate } from "../router.js?v=110";
+import { openModuleDetail } from "./profile.js?v=110";
 
 let filterLevel = "";
 let filterModule = "";

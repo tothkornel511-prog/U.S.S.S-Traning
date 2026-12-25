@@ -2,12 +2,12 @@ import {
   getTrainingPlans, getTrainingPlan, createTrainingPlan, updateTrainingPlan, deleteTrainingPlan,
   linkTrainingPlanProtocol, PLAN_STATUSES, getPersonnel, allModulesFlat, moduleByCode,
   MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS_PER_PLAN, ALLOWED_ATTACHMENT_EXT,
-} from "../store.js?v=109";
-import { hasRole, actorLabel } from "../auth.js?v=109";
-import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal, applyBranding, previewAttachment, uploadFileToGitHub } from "../utils.js?v=109";
-import { navigate } from "../router.js?v=109";
-import { openProtocolForm } from "./protocols.js?v=109";
-import { trainingNeeds, makeTraining, busyAt, canTeach, teachers } from "../ops/model.js?v=109";
+} from "../store.js?v=110";
+import { hasRole, actorLabel } from "../auth.js?v=110";
+import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal, applyBranding, previewAttachment, uploadFileToGitHub } from "../utils.js?v=110";
+import { navigate } from "../router.js?v=110";
+import { openProtocolForm } from "./protocols.js?v=110";
+import { trainingNeeds, makeTraining, busyAt, canTeach, teachers } from "../ops/model.js?v=110";
 
 /* Program: soronként "perc – mi történik"; az időpontokat a kezdésből számolja. */
 const programText = (p) => (p || []).map((x) => `${x.min} – ${x.text}`).join("\n");

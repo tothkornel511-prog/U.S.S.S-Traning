@@ -2,10 +2,10 @@ import {
   getPerson, ref, moduleState, readinessPercent, levelProgress, probationInfo,
   setModuleTheory, setModulePractical, approveLevelUp, nextLevelId, liftProbation,
   levelLabel, moduleByCode, examStats, THEORY_PASS_THRESHOLD, deleteHistoryEntry,
-} from "../store.js?v=109";
-import { hasRole, actorLabel } from "../auth.js?v=109";
-import { esc, avatarContent, fmtDate, fmtDateTime, toast, openModal, closeModal } from "../utils.js?v=109";
-import { navigate } from "../router.js?v=109";
+} from "../store.js?v=110";
+import { hasRole, actorLabel } from "../auth.js?v=110";
+import { esc, avatarContent, fmtDate, fmtDateTime, toast, openModal, closeModal } from "../utils.js?v=110";
+import { navigate } from "../router.js?v=110";
 
 let activeTab = "modules";
 

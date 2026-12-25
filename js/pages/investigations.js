@@ -5,10 +5,10 @@ import {
   addInvestigationAttachment, removeInvestigationAttachment, formatCodename,
   isImageAttachment, formatFileSize, ATTACHMENT_MAX_UPLOAD_BYTES,
   INVESTIGATION_SEVERITIES, INVESTIGATION_STATUSES, INVESTIGATION_CLOSED_STATUSES, INVESTIGATION_OUTCOMES, INVESTIGATION_ORIGINS,
-} from "../store.js?v=109";
-import { hasRole, actorLabel } from "../auth.js?v=109";
-import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal, applyBranding, previewAttachment, uploadFileToGitHub } from "../utils.js?v=109";
-import { navigate } from "../router.js?v=109";
+} from "../store.js?v=110";
+import { hasRole, actorLabel } from "../auth.js?v=110";
+import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal, applyBranding, previewAttachment, uploadFileToGitHub } from "../utils.js?v=110";
+import { navigate } from "../router.js?v=110";
 
 const SEVERITY_BADGE = { "Alacsony": "gray", "Közepes": "yellow", "Súlyos": "red", "Kritikus": "red" };
 const ORIGIN_BADGE = { "Belső kezdeményezés": "gray", "Külső panasz": "yellow" };

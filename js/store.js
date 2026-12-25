@@ -6,12 +6,12 @@
    de a hívási felület kompatibilis egy async átalakítással).
    ========================================================================== */
 
-import { bindStore, changed as liveChanged, isLive } from "./live.js?v=109";
+import { bindStore, changed as liveChanged, isLive } from "./live.js?v=110";
 import {
   LEVELS, SERVICE_STATUSES, POSITIONS, MODULES, LEVEL_MODULE_ORDER,
   PERSONNEL, ACCESS_CODES, PROTECTED_LOCATIONS, AUDIT_LOG_SEED, MAPS, DISTRICTS,
   RECRUITMENT_QUESTIONS, EXAM_QUESTIONS, EXAM_CATEGORIES, EXAM_CATEGORY_CRITERIA, RANK_ORDER,
-} from "./data.js?v=109";
+} from "./data.js?v=110";
 
 /* v7: Roxwood/Cayo Perico eltávolítva, csak Los Santos térkép maradt. */
 const NS = "usss_ets_v7_";
@@ -486,7 +486,7 @@ const STORAGE_LABELS = {
   audit_log: "Eseménynapló", training_plans: "Kiképzési tervek", recruitment_questions: "Felvételi kérdésbank",
   applicants: "Jelentkezők", exams: "Felvételi vizsgák", operations: "Command Center rekordok",
   readiness: "Készültségi állapot", investigations: "Belső vizsgálatok", covert_ops: "Fedett műveletek",
-  op_plans: "Műveleti tervek", op_orders: "Parancsok", op_units: "Egységek", op_log: "Műveleti napló", sso_state: "SSO állapot", sso_members: "SSO állomány",
+  op_plans: "Műveleti tervek", op_hq: "Állami szervek székhelyei", op_templates: "Műveletsablonok", op_places: "Ismert helyek", op_orders: "Parancsok", op_units: "Egységek", op_log: "Műveleti napló", sso_state: "SSO állapot", sso_members: "SSO állomány",
 };
 export function getStorageReport() {
   const all = allOwnKeys().map((key) => {

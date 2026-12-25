@@ -1,5 +1,5 @@
 /* Terep, úthálózat, útvonaltervezés. Minden koordináta játékbeli méter. */
-import { CAL, HELY } from "./const.js?v=109";
+import { CAL, HELY } from "./const.js?v=110";
 
 const base = new URL("../../assets/maps/", import.meta.url);
 let T = null, R = null, loading = null;
@@ -12,7 +12,7 @@ export const fromPct = (px, py) => [((px / 100) * CAL.w - CAL.x0) / CAL.kx, (CAL
 export const inMap = (p) => { const [u, v] = toUV(p[0], p[1]); return u >= 0 && u <= 1 && v >= 0 && v <= 1; };
 
 export function loadGeo() {
-  return (loading ||= Promise.all(["terrain.json", "roads.json"].map((f) => fetch(new URL(f, base)).then((r) => { if (!r.ok) throw new Error(f); return r.json(); }))).then(([t, r]) => {
+  return (loading ||= Promise.all([...["terrain.json", "roads.json"].map((f) => fetch(new URL(f, base)).then((r) => { if (!r.ok) throw new Error(f); return r.json(); })), loadReal()]).then(([t, r]) => {
     const raw = atob(t.z), n = t.nx * t.ny, z = new Float32Array(n);
     for (let i = 0; i < n; i++) z[i] = (raw.charCodeAt(i * 2) | (raw.charCodeAt(i * 2 + 1) << 8)) / 10;
     T = { ...t, z };
@@ -27,7 +27,7 @@ export function loadGeo() {
 }
 /* Háztestek: [magasság, alaprajz (0 szögletes, 1 kör), szín, x, y, dx, dy, ...] fél méteres egységben; fák: x, y párok. */
 let houses = null;
-export const loadHouses = () => (houses ||= fetch(new URL("epuletek.json?v=109", base)).then((r) => { if (!r.ok) throw new Error("epuletek"); return r.json(); }).then((d) => ({
+export const loadHouses = () => (houses ||= fetch(new URL("epuletek.json?v=110", base)).then((r) => { if (!r.ok) throw new Error("epuletek"); return r.json(); }).then((d) => ({
   list: d.b.map((o) => { const p = [[o[3] / 2, o[4] / 2]]; for (let i = 5; i < o.length; i += 2) p.push([p.at(-1)[0] + o[i] / 2, p.at(-1)[1] + o[i + 1] / 2]); return { h: o[0], c: [(o[2] >> 8) * 17, ((o[2] >> 4) & 15) * 17, (o[2] & 15) * 17], p }; }),
   trees: new Int16Array(Uint8Array.from(atob(d.t), (c) => c.charCodeAt(0)).buffer),
 })).catch((e) => { houses = null; throw e; }));
@@ -37,11 +37,34 @@ export function ears(p) {
   let g = 0; while (v.length > 3 && g++ < 400) { let ok = false; for (let i = 0; i < v.length; i++) { const a = v[(i + v.length - 1) % v.length], b = v[i], c = v[(i + 1) % v.length]; if (x(p[a], p[b], p[c]) <= 0 || v.some((k) => k !== a && k !== b && k !== c && x(p[a], p[b], p[k]) >= 0 && x(p[b], p[c], p[k]) >= 0 && x(p[c], p[a], p[k]) >= 0)) continue; out.push(a, b, c); v.splice(i, 1); ok = true; break; } if (!ok) v.splice(0, 1); }
   if (v.length === 3) out.push(...v); return out;
 }
+/* Saját helyek (székhelyek): a helynévkeresés, a kórház- és a környékjelzés ezeket is ismeri. */
+let sajat = () => [], valt = () => ({});
+export const setPlaces = (f, g) => { sajat = f; valt = g; };
+/* A játék ismert helyei a felhasználó módosításaival: ami át lett helyezve, ott van; ami törölve lett, kimarad. */
+export const hely = () => { const v = valt(); return HELY.filter((h) => !v.off?.includes(h[0])).map((h) => (v.pos?.[h[0]] ? [h[0], ...v.pos[h[0]]] : h)); };
+export const ownPlaces = () => sajat();
 export const terrain = () => T;
 export const roads = () => R;
 
+/* A játékban felmért rész: 8 méterenként talajszint (0), járható felszín híddal és alacsony tetővel (1), legmagasabb pont (2). */
+let Q = null;
+export const EX = 1, real = () => Q;
+const loadReal = async () => {
+  try {
+    if (!self.DecompressionStream) return; const u = new URL("varos/", base), [i, b] = await Promise.all([fetch(new URL("index.json?v=110", u)).then((r) => (r.ok ? r.json() : null)), fetch(new URL("racs.bin?v=110", u)).then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : null))]);
+    if (i && b) Q = { ...i, z: new Int16Array(b), set: new Set(i.c.map((c) => c.join())) };
+  } catch { /* nélküle a műholdképes terep marad */ }
+};
+export const inReal = (x, y) => !!Q && Q.set.has(`${Math.floor(x / 200) * 200 + 100},${Math.floor(y / 200) * 200 + 100}`);
+export function realAt(x, y, k) {
+  if (!Q) return null; const u = (x - Q.x0) / Q.l - .5, v = (Q.y1 - y) / Q.l - .5, n = Q.nx * Q.ny * k, g = (i, j) => (i < 0 || j < 0 || i >= Q.nx || j >= Q.ny ? -32768 : Q.z[n + j * Q.nx + i]);
+  if (k === 2) { const h = g(Math.round(u), Math.round(v)); return h === -32768 ? null : h / 10; }
+  const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; let s = 0, w = 0; for (const [p, q, f] of [[i, j, (1 - a) * (1 - b)], [i + 1, j, a * (1 - b)], [i, j + 1, (1 - a) * b], [i + 1, j + 1, a * b]]) { const h = g(p, q); if (h !== -32768) { s += h * f; w += f; } }
+  return w > .001 && inReal(x, y) ? s / w / 10 : null;
+}
+export const surfaceAt = (x, y) => { const h = realAt(x, y, 1); return h == null ? heightAt(x, y) : Math.max(-.3, h); };
 export function heightAt(x, y) {
-  if (!T) return 0;
+  if (!T) return 0; const R0 = Q && realAt(x, y, 0); if (R0 != null) return Math.max(-.3, R0);   // víz fölött a felszín számít, nem a meder
   const u = ((x - T.x0) / (T.x1 - T.x0)) * T.nx - .5, v = ((T.y1 - y) / (T.y1 - T.y0)) * T.ny - .5;
   const i = Math.max(0, Math.min(T.nx - 2, Math.floor(u))), j = Math.max(0, Math.min(T.ny - 2, Math.floor(v)));
   const a = Math.max(0, Math.min(1, u - i)), b = Math.max(0, Math.min(1, v - j)), z = T.z, k = j * T.nx + i;
@@ -50,6 +73,8 @@ export function heightAt(x, y) {
 
 /* ---- Útvonal valódi utakon ---- */
 const SPEED = [32, 20, 13];           // m/s: gyorsforgalmi, főút, mellékút
+/* Tervezési módok: mennyivel „drágább” a gyorsforgalmi, a főút, a mellékút. */
+export const MOD = { gyors: ["Leggyorsabb", [1, 1, 1]], rovid: ["Legrövidebb", [32, 20, 13]], fout: ["Főutakon", [.85, .8, 2.6]], mellek: ["Mellékutakon", [4, 1.9, .75]] };
 function snap(q) {
   let best = null, bd = Infinity;
   R.edges.forEach((e, ei) => {
@@ -76,7 +101,7 @@ export function route(from, to, opts = {}) {
     if (!bad.has(i)) { const e = R.edges[i], n = Math.max(2, Math.ceil(e.l / 40)); let hit = false; for (let k = 0; k <= n && !hit; k++) { const q = along(e.p, (e.l * k) / n); hit = opts.avoid.some((z) => (z.pts ? inside(q, z.pts) : dist(q, z.c) < z.r)); } bad.set(i, hit); }
     return bad.get(i);
   };
-  const cost = (i, l) => (l / SPEED[R.edges[i].c]) * (used.has(i) ? 4 : 1) * (blocked(i) ? 60 : 1);
+  const mod = (MOD[opts.mode] || MOD.gyors)[1], cost = (i, l) => (l / SPEED[R.edges[i].c]) * mod[R.edges[i].c] * (used.has(i) ? 4 : 1) * (blocked(i) ? 60 : 1);
   const n = R.nodes.length, D = new Float64Array(n).fill(Infinity), via = new Int32Array(n).fill(-1), prev = new Int32Array(n).fill(-1);
   const heap = [], push = (d, i) => { heap.push([d, i]); let c = heap.length - 1; while (c) { const p = (c - 1) >> 1; if (heap[p][0] <= heap[c][0]) break; [heap[p], heap[c]] = [heap[c], heap[p]]; c = p; } };
   const pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let p = 0; for (;;) { let c = 2 * p + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[p][0] <= heap[c][0]) break; [heap[p], heap[c]] = [heap[c], heap[p]]; p = c; } } return t; };
@@ -91,7 +116,7 @@ export function route(from, to, opts = {}) {
     if (d > D[i]) continue;
     if (d >= best) break;
     if (i === eb.a || i === eb.b) { const t = d + cost(B.ei, i === eb.a ? B.at : eb.l - B.at); if (t < best) { best = t; end = i; } }
-    for (const k of R.adj[i]) { const e = R.edges[k], j = e.a === i ? e.b : e.a, t = d + cost(k, e.l); if (t < D[j]) { D[j] = t; prev[j] = i; via[j] = k; push(t, j); } }
+    for (const k of R.adj[i]) { const e = R.edges[k], j = e.a === i ? e.b : e.a, t = d + cost(k, e.l) * (e.ow && e.a !== i ? 12 : 1); if (t < D[j]) { D[j] = t; prev[j] = i; via[j] = k; push(t, j); } }
   }
   let pts, set = new Set([A.ei, B.ei]);
   if (end < 0) { if (!direct) return null; pts = direct.p; } else {
@@ -104,11 +129,23 @@ export function route(from, to, opts = {}) {
   if (dist(to, pts[pts.length - 1]) > 6) pts.push(to);
   pts = pts.filter((p, i) => !i || dist(p, pts[i - 1]) > 2).map((p) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
   const len = lineLength(pts);
-  return { pts, len, edges: set, crosses: [...set].some(blocked), time: [...set].length ? len / 17 : 0 };
+  let ido = 0; set.forEach((k) => { ido += R.edges[k].l / SPEED[R.edges[k].c]; });
+  return { pts, len, edges: set, crosses: [...set].some(blocked), time: ido };
 }
 /* Fő + tartalék: a második lehetőleg más utakat használ. */
 /* Útvonal több kötelező ponton át. */
-export function through(way) { const out = []; for (let i = 1; i < way.length; i++) { const r = route(way[i - 1], way[i]), s = r ? r.pts : [way[i - 1], way[i]]; out.push(...(out.length ? s.slice(1) : s)); } return out; }
+export function through(way, opts) { const out = []; for (let i = 1; i < way.length; i++) { const r = route(way[i - 1], way[i], opts), s = r ? r.pts : [way[i - 1], way[i]]; out.push(...(out.length ? s.slice(1) : s)); } return out; }
+/* Több megállós terv: legfeljebb három, egymástól valóban eltérő változat. → [{pts, len, time, common, crosses}] */
+export function variants(way, opts = {}, max = 3) {
+  const out = [], used = new Map();
+  for (let n = 0; n < max + 2 && out.length < max; n++) {
+    const pts = [], set = new Set(); let len = 0, time = 0, crosses = false, ok = true;
+    for (let i = 1; i < way.length; i++) { const r = route(way[i - 1], way[i], { ...opts, used: used.get(i) }); if (!r) { ok = false; break; } pts.push(...(pts.length ? r.pts.slice(1) : r.pts)); r.edges.forEach((e) => set.add(e)); len += r.len; time += r.time; crosses ||= r.crosses; used.set(i, new Set([...(used.get(i) || []), ...r.edges])); }
+    if (!ok) break; const kozos = (a) => { let c = 0, t = 0; set.forEach((e) => { t += R.edges[e].l; if (a.has(e)) c += R.edges[e].l; }); return t ? c / t : 1; };
+    if (out.some((o) => kozos(o.set) > .82)) continue; out.push({ pts, len, time, crosses, set, common: out.length ? Math.round(kozos(out[0].set) * 100) : 0 });
+  }
+  return out;
+}
 /* A vonal mentén mért távolság a ponthoz legközelebbi helyig. */
 export function placeOn(pts, q) { let best = Infinity, at = 0, run = 0; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], l = dist(a, b) || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / (l * l))), d = dist([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], q); if (d < best) { best = d; at = run + l * t; } run += l; } return at; }
 /* „441.1, -982.5”, „X 441 Y -982” vagy a játékból másolt vector3(...) → [x, y] */
@@ -131,20 +168,23 @@ export { plain };
 /* Köznyelvi nevek: szó eleji egyezés, ékezet nélkül. A "gen" csak akkor számít, ha nincs mellette pontosabb helynév. */
 export const ALIAS = [["onkormanyzat", "Városháza"], ["kormanyzat", "Városháza"], ["kormanyepulet", "Városháza"], ["varoshaz", "Városháza"], ["feher haz", "Városháza"], ["city hall", "Városháza"], ["ems", "Pillbox Hill kórház", 1], ["mento", "Pillbox Hill kórház", 1], ["korhaz", "Pillbox Hill kórház", 1], ["pillbox", "Pillbox Hill kórház"], ["repter", "Los Santos repülőtér", 1], ["repulot", "Los Santos repülőtér", 1], ["lspd", "Mission Row rendőrség"], ["mission row", "Mission Row rendőrség"], ["rendorseg", "Mission Row rendőrség", 1], ["kapitanysag", "Mission Row rendőrség", 1], ["borton", "Bolingbroke börtön"], ["bolingbroke", "Bolingbroke börtön"], ["kikoto", "Kikötő"], ["dokk", "Kikötő"], ["kaszino", "Kaszinó"], ["casino", "Kaszinó"], ["paleto", "Paleto Bay rendőrség"], ["sandy", "Sandy Shores rendőrség"], ["sheriff", "Sandy Shores rendőrség", 1], ["seriff", "Sandy Shores rendőrség", 1], ["zancudo", "Fort Zancudo"], ["katonai bazis", "Fort Zancudo"], ["grapeseed", "Grapeseed"], ["chiliad", "Chiliad-hegy"], ["golf", "Golfklub"], ["egyetem", "Egyetem (ULSA)"], ["molo", "Del Perro móló"], ["bank", "Pacific Standard Bank", 1], ["fib", "FIB-épület"], ["mirror park", "Mirror Park"], ["humane", "Humane Labs"], ["davis", "Davis rendőrség"], ["vespucci", "Vespucci rendőrség"], ["legion", "Legion Square"], ["arena", "Maze Bank Arena"], ["stadion", "Maze Bank Arena"], ["vinewood", "Vinewood Bowl", 1], ["csillagvizsgal", "Csillagvizsgáló"], ["kortz", "Kortz Center"], ["muzeum", "Kortz Center"]];
 /* Helynév → koordináta; a ragozott alakot is megtalálja ("a kórházból", "városházáig"). */
+const KOZOS = /^(korhaz|rendorseg|seriffhivatal|repuloter|szekhely|szekhaza|epulet)$/;
 export function findPlace(text, extra = []) {
   const q = plain(text), xy = String(text).match(/(-?\d{1,5}(?:[.]\d+)?)\s*[,; ]\s*(-?\d{1,5}(?:[.]\d+)?)/);
   if (xy) { const p = [+xy[1], +xy[2]]; if (inMap(p) && Math.abs(p[0]) + Math.abs(p[1]) > 60) return { name: `${nearestPlace(p).name} közelében`, p }; }
+  const regi = sajat().find((l) => l.regi && plain(l.regi) === q); if (regi) return { name: regi.name, p: regi.p };
   let best = null, score = 0;
-  [...extra.map((l) => [l.name, l.p[0], l.p[1], 1.2]), ...HELY.map((h) => [h[0], h[1], h[2], 1])].forEach(([name, x, y, w]) => {
+  [...sajat().map((l) => [l.name, l.p[0], l.p[1], 1.25]), ...extra.map((l) => [l.name, l.p[0], l.p[1], 1.2]), ...hely().map((h) => [h[0], h[1], h[2], 1])].forEach(([name, x, y, w]) => {
     const words = plain(name).split(" ").filter((t) => t.length > 2); if (!words.length) return;
-    let hit = 0; words.forEach((t) => { const stem = t.length > 5 ? t.slice(0, Math.max(5, t.length - 2)) : t; if (q.includes(stem)) hit += t.length; });
+    let hit = 0, valodi = words.every((t) => KOZOS.test(t)); words.forEach((t) => { const stem = t.length > 5 ? t.slice(0, Math.max(5, t.length - 2)) : t; if (q.includes(stem)) { hit += t.length; valodi ||= !KOZOS.test(t); } }); if (!valodi) hit = 0;   // a „kórház” szó magában nem dönt a kórházak között
     const s = hit ? w * (hit / words.join("").length + hit / 40 + (q.includes(plain(name)) ? 1 : 0)) : 0;
     if (s > score) { score = s; best = { name, p: [x, y] }; }
   });
   if (score > .42) return best;
-  const a = ALIAS.filter(([k]) => ` ${q}`.includes(` ${k}`)).sort((x, y) => (x[2] || 0) - (y[2] || 0) || y[0].length - x[0].length)[0], h = a && HELY.find((x) => x[0] === a[1]);
+  const a = ALIAS.filter(([k]) => ` ${q}`.includes(` ${k}`)).sort((x, y) => (x[2] || 0) - (y[2] || 0) || y[0].length - x[0].length)[0], r = a && sajat().find((l) => l.regi === a[1]); if (r) return { name: r.name, p: r.p };
+  const h = a ? hely().find((x) => x[0] === a[1]) : HELY.find((x) => /^(Városháza|Los Santos repülőtér)$/.test(x[0]) && plain(x[0]) === q);
   return h ? { name: h[0], p: [h[1], h[2]] } : null;
 }
-export const nearestPlace = (p) => HELY.map((h) => ({ name: h[0], d: dist(p, [h[1], h[2]]) })).sort((a, b) => a.d - b.d)[0];
-export const hospitals = () => HELY.filter((h) => /kórház/i.test(h[0])).map((h) => ({ name: h[0], p: [h[1], h[2]] }));
+export const nearestPlace = (p) => [...sajat().map((l) => ({ name: l.name, d: dist(p, l.p) })), ...hely().map((h) => ({ name: h[0], d: dist(p, [h[1], h[2]]) }))].sort((a, b) => a.d - b.d)[0];
+export const hospitals = () => (sajat().some((l) => l.korhaz) ? sajat().filter((l) => l.korhaz) : null) || hely().filter((h) => /kórház/i.test(h[0])).map((h) => ({ name: h[0], p: [h[1], h[2]] }));
 export const nearestHospital = (p) => hospitals().sort((a, b) => dist(p, a.p) - dist(p, b.p))[0];

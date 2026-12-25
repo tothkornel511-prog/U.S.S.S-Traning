@@ -1,10 +1,10 @@
 /* PRAETOR beépített parancsértelmezője: AI-kulcs nélkül, szabályok alapján érti a magyar kéréseket. */
-import { getPersonnel, allModulesFlat, moduleByCode, getTrainingPlans } from "../store.js?v=109";
-import { currentPath } from "../router.js?v=109";
-import { plain, findPlace, loadGeo, ALIAS } from "../ops/geo.js?v=109";
-import { BEO, HELY } from "../ops/const.js?v=109";
-import * as M from "../ops/model.js?v=109";
-import { argus, openPlan, wiki } from "./engine.js?v=109";
+import { getPersonnel, allModulesFlat, moduleByCode, getTrainingPlans } from "../store.js?v=110";
+import { currentPath } from "../router.js?v=110";
+import { hely, plain, findPlace, loadGeo, ALIAS } from "../ops/geo.js?v=110";
+import { BEO } from "../ops/const.js?v=110";
+import * as M from "../ops/model.js?v=110";
+import { argus, openPlan, wiki } from "./engine.js?v=110";
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const HO = ["januar", "februar", "marcius", "aprilis", "majus", "junius", "julius", "augusztus", "szeptember", "oktober", "november", "december"], NAP = ["vasarnap", "hetfo", "kedd", "szerda", "csutortok", "pentek", "szombat"];
@@ -17,7 +17,7 @@ export function when(t) {
 }
 /* Helyek a szövegben, ragokkal: "a reptérről a városházára" → indulás és cél */
 function places(t) {
-  const words = String(t).split(/\s+/), found = []; const all = [...M.siteLocations().map((l) => [l.name, ...l.p]), ...HELY];
+  const words = String(t).split(/\s+/), found = []; const all = [...M.siteLocations().map((l) => [l.name, ...l.p]), ...hely()];
   const q = plain(t); const add = (name, i, len) => { if (i < 0 || found.some((f) => f.name === name || (i < f.i + f.len && i + len > f.i))) return; const w = q.slice(i, (q + " ").indexOf(" ", i + len)); found.push({ name, i, len, from: /(rol|bol|tol|bol|rul|bul)$/.test(w) }); };
   all.map(([n]) => n).sort((a, b) => b.length - a.length).forEach((n) => { const s = plain(n), k = s.length > 6 ? s.slice(0, -1) : s; add(n, q.indexOf(k), k.length); }); [...ALIAS].sort((a, b) => (a[2] || 0) - (b[2] || 0) || b[0].length - a[0].length).forEach(([k, n, gen]) => { let i = -1; do { i = ` ${q}`.indexOf(` ${k}`, i + 1); if (i >= 0 && !(gen && found.some((f) => i > f.i && i - f.i - f.len < 9 && !/(rol|bol|tol|rul|bul|ra|re|ba|be|ban|ben|hoz|hez|nal|nel|ig|on|en|es)$/.test(q.slice(f.i, i).trim().replace(/ (a|az)$/, ""))))) add(n, i, k.length); } while (i >= 0); }); found.sort((a, b) => a.i - b.i);
   const xy = findPlace(words.join(" ")); if (!found.length && xy && /;/.test(xy.name)) found.push({ name: `${xy.p[0]}, ${xy.p[1]}`, i: 0 }); const from = found.find((f) => f.from), to = found.filter((f) => f !== from); return { from: from?.name || (to.length > 1 ? to[0].name : ""), to: (from ? to[0] : to[to.length > 1 ? 1 : 0])?.name || "" };

@@ -1,7 +1,7 @@
 /* Beszélgetősáv – az AI-oldal és a minden oldalon elérhető PRAETOR-ablak közös része. */
-import { argus, onArgus, ask, listen, stopListen, setVoice, setHands, setAuto, newTalk, cancel, canListen } from "./engine.js?v=109";
-import { voice, unlock } from "./voice.js?v=109";
-import { esc } from "../utils.js?v=109";
+import { argus, onArgus, ask, listen, stopListen, setVoice, setHands, setAuto, newTalk, cancel, canListen } from "./engine.js?v=110";
+import { voice, unlock } from "./voice.js?v=110";
+import { esc } from "../utils.js?v=110";
 export const STATE = { idle: "Készenlétben", listen: "Hallgatlak…", think: "Dolgozom…", speak: "Beszélek" };
 const MIC = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="8.500" y="2" width="7" height="12" rx="3.500" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.500M8.500 21.500h7" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg>`;
 export const SAMPLES = ["Mi a helyzet?", "Konvoj az önkormányzattól az EMS-re, 14 ügynökkel, ott lesz az elnök és a kommunikációs miniszter", "Túszmentés a kikötőben, magas kockázat", "Készíts kiképzést azoknak, akiknek a rádiózás nem ment", "Ki alkalmas mesterlövésznek?"];

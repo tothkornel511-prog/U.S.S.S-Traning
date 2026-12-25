@@ -1,7 +1,7 @@
 /* A 3D-s város: háztestek, homlokzatok, vetett árnyék, fák, utcafények, égbolt.
    A TacMap (map3d.js) hívja; minden modell kódból készül, külső modellfájl nincs. */
-import { heightAt, inMap, loadHouses, ears, roads, dist } from "./geo.js?v=109";
-import { CAL } from "./const.js?v=109";
+import { EX, inReal, real, realAt, heightAt, inMap, loadHouses, ears, roads, dist } from "./geo.js?v=110";
+import { CAL } from "./const.js?v=110";
 
 const SUN = [.522, .58, .625];                       // a műholdkép árnyékaival egyező irány
 const F = (n) => n.toFixed(6);
@@ -128,7 +128,7 @@ function inset(p, d) { const n = p.length, L = p.map((a, i) => { const b = p[(i 
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 
 function tower(M, b, rnd) {
-  const { p, h } = b, g = Math.min(...p.map((q) => heightAt(q[0], q[1]))) * 1.35 - .5, up = Math.max(...p.map((q) => heightAt(q[0], q[1]))) * 1.35 - g, A = area(p), rad = Math.sqrt(A / Math.PI), H = h + up, sd = [(rnd() * 255) | 0, (rnd() * 255) | 0];
+  const { p, h } = b, g = Math.min(...p.map((q) => heightAt(q[0], q[1]))) * EX - .5, up = Math.max(...p.map((q) => heightAt(q[0], q[1]))) * EX - g, A = area(p), rad = Math.sqrt(A / Math.PI), H = h + up, sd = [(rnd() * 255) | 0, (rnd() * 255) | 0];
   let col = b.c; const L = col[0] * .3 + col[1] * .59 + col[2] * .11, pal = [[196, 188, 172], [172, 170, 166], [205, 200, 190], [168, 142, 118], [150, 118, 98], [188, 176, 150], [140, 146, 152]];
   col = mix(col.map((v) => Math.min(225, (v * 165) / Math.max(60, L))), pal[(rnd() * pal.length) | 0], .6);
   const glass = h > 62 ? rnd() < .72 : h > 28 ? rnd() < .28 : false, st = h < 10 ? 3 : glass ? 0 : rnd() < .45 ? 1 : 2, k = [st, ...sd], met = [150, 154, 158];
@@ -166,7 +166,7 @@ function tower(M, b, rnd) {
 
 /* ---- nevezetes épületek ---- */
 function landmarks(M) {
-  const G = (x, y) => heightAt(x, y) * 1.35, W = [236, 232, 222], CU = [92, 128, 116];
+  const G = (x, y) => heightAt(x, y) * EX, W = [236, 232, 222], CU = [92, 128, 116];
   { // Galileo csillagvizsgáló
     const x = -407, y = 1093, a = -.07, g = Math.max(G(x, y), G(x - 30, y), G(x + 30, y), G(x, y - 25)) + .5, k = [2, 90, 40], c = [232, 222, 202], e = [Math.cos(a), Math.sin(a)], q = (u, v) => [x + e[0] * u - e[1] * v, y + e[1] * u + e[0] * v], T = [214, 204, 184];
     const slab = (u, v, w, d, h, col, kk) => { const p = [[-w, d], [w, d], [w, -d], [-w, -d]].map(([m, n]) => q(u + m / 2, v + n / 2)); M.walls(p, g, 0, h, h, col, kk); const o = inset(p, -.5); M.walls(o, g, h - .9, h + .8, 1, T, [11, 0, 0]); M.top(o, g + h + .8, h + .8, T, [11, 0, 0]); M.walls(o, g, -14, 0, 1, T, [11, 0, 0]); };
@@ -207,17 +207,18 @@ export class City {
     loadHouses().then((d) => { if (!gl.isContextLost()) this.build(d); }).catch(() => {});
   }
   build({ list, trees }) {
+    list = list.filter((b) => { const n = b.p.length; return !inReal(b.p.reduce((s, q) => s + q[0], 0) / n, b.p.reduce((s, q) => s + q[1], 0) / n); });
     const gl = this.gl, M = new Mesh(this.small ? 260000 : 600000); M.small = this.small; let s = 20261225; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     list.forEach((b) => tower(M, b, rnd)); landmarks(M); this.n = M.n;
     this.va = gl.createVertexArray(); gl.bindVertexArray(this.va); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(M.b, 0, M.n * 32), gl.STATIC_DRAW);
     [[0, 3, gl.FLOAT, 0, 0], [1, 4, gl.BYTE, 1, 12], [2, 4, gl.UNSIGNED_SHORT, 0, 16], [3, 4, gl.UNSIGNED_BYTE, 1, 24], [4, 4, gl.UNSIGNED_BYTE, 1, 28]].forEach(([i, n, t, z, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, !!z, 32, o); });
     // takarás-rács a vonalakhoz: 12 m-es cellánként a legmagasabb pont
-    this.grid = new Map(); for (const b of list) { const X = b.p.map((q) => q[0]), Y = b.p.map((q) => q[1]), g = Math.min(...b.p.map((q) => heightAt(q[0], q[1]))) * 1.35 + b.h; for (let x = Math.floor(Math.min(...X) / 12); x <= Math.max(...X) / 12; x++) for (let y = Math.floor(Math.min(...Y) / 12); y <= Math.max(...Y) / 12; y++) if (inside(b.p, [x * 12 + 6, y * 12 + 6])) { const k = x * 4096 + y; if (!(this.grid.get(k) > g)) this.grid.set(k, g); } }
+    this.grid = new Map(); for (const b of list) { const X = b.p.map((q) => q[0]), Y = b.p.map((q) => q[1]), g = Math.min(...b.p.map((q) => heightAt(q[0], q[1]))) * EX + b.h; for (let x = Math.floor(Math.min(...X) / 12); x <= Math.max(...X) / 12; x++) for (let y = Math.floor(Math.min(...Y) / 12); y <= Math.max(...Y) / 12; y++) if (inside(b.p, [x * 12 + 6, y * 12 + 6])) { const k = x * 4096 + y; if (!(this.grid.get(k) > g)) this.grid.set(k, g); } }
     // fák cellánként rendezve
-    const kinds = [[], []]; for (let i = 0; i < trees.length; i += 2) { if (this.small && i % 6) continue; const x = trees[i], y = trees[i + 1], r = rnd(), palm = y < 700 && (x < -900 ? r < .6 : r < .22); kinds[palm ? 1 : 0].push([x, y, heightAt(x, y) * 1.35 - .3, rnd()]); }
+    const kinds = [[], []]; for (let i = 0; i < trees.length; i += 2) { if (this.small && i % 6) continue; const x = trees[i], y = trees[i + 1]; if (inReal(x, y)) continue; const r = rnd(), palm = y < 700 && (x < -900 ? r < .6 : r < .22); kinds[palm ? 1 : 0].push([x, y, heightAt(x, y) * EX - .3, rnd()]); }
     this.trees = treeMeshes().map((m, j) => { const l = kinds[j], key = (t) => Math.floor(t[0] / 450) * 1000 + Math.floor(t[1] / 450); l.sort((a, b) => key(a) - key(b)); const cells = []; l.forEach((t, i) => { const k = key(t), c = cells.at(-1); if (c && c.k === k) c.n++; else cells.push({ k, i, n: 1, x: (Math.floor(t[0] / 450) + .5) * 450, y: (Math.floor(t[1] / 450) + .5) * 450 }); }); const va = gl.createVertexArray(); gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 16); const ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(l.flat()), gl.STATIC_DRAW); gl.enableVertexAttribArray(5); gl.vertexAttribDivisor(5, 1); return { va, ib, n: m.length / 7, cells }; });
     // utcalámpák az utak mentén
-    const lamps = []; for (const e of roads().edges) { if (e.off) continue; const gap = [46, 38, 44][e.c] || 44, off = [9, 7, 5][e.c] || 5; let run = gap / 2, side = 1; for (let i = 1; i < e.p.length; i++) { const a = e.p[i - 1], b = e.p[i], l = dist(a, b); while (run < l) { const t = run / l, x = a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / l) * off * side, y = a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / l) * off * side; if (y < 700 || (x > 1300 && y > 3300 && y < 4100) || (y > 5850 && x < 400)) lamps.push(x, y, heightAt(x, y) * 1.35); side = -side; run += gap; } run -= l; } }
+    const lamps = []; for (const e of roads().edges) { if (e.off) continue; const gap = [46, 38, 44][e.c] || 44, off = [9, 7, 5][e.c] || 5; let run = gap / 2, side = 1; for (let i = 1; i < e.p.length; i++) { const a = e.p[i - 1], b = e.p[i], l = dist(a, b); while (run < l) { const t = run / l, x = a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / l) * off * side, y = a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / l) * off * side; if (y < 700 || (x > 1300 && y > 3300 && y < 4100) || (y > 5850 && x < 400)) lamps.push(x, y, heightAt(x, y) * EX); side = -side; run += gap; } run -= l; } }
     this.lva = gl.createVertexArray(); gl.bindVertexArray(this.lva); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lamps), gl.STATIC_DRAW); gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 3, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(5, 1); this.ln = lamps.length / 3;
     gl.bindVertexArray(null); this.ready = true; this.redraw();
   }
@@ -247,5 +248,5 @@ export class City {
     gl.bindVertexArray(null);
   }
   /* takarja-e ház a pontot a kamera felől */
-  hidden(p) { if (!this.show || !this.grid) return false; const e = this.cam.e, dx = e[0] - p[0], dy = e[1] - p[1], dz = e[2] - p[2], l = Math.hypot(dx, dy); if (l < 1) return false; for (let s = 9; s < l; s += 9) { const t = s / l, z = p[2] + dz * t; if (z > p[2] + 330) break; const h = this.grid.get(Math.floor((p[0] + dx * t) / 12) * 4096 + Math.floor((p[1] + dy * t) / 12)); if (h > z) return true; } return false; }
+  hidden(p) { if (!this.show || !this.grid) return false; const Rl = real(); const e = this.cam.e, dx = e[0] - p[0], dy = e[1] - p[1], dz = e[2] - p[2], l = Math.hypot(dx, dy); if (l < 1) return false; for (let s = 9; s < l; s += 9) { const t = s / l, z = p[2] + dz * t; if (z > p[2] + 330) break; const h = (Rl && realAt(p[0] + dx * t, p[1] + dy * t, 2)) ?? this.grid.get(Math.floor((p[0] + dx * t) / 12) * 4096 + Math.floor((p[1] + dy * t) / 12)); if (h > z + (Rl ? 4 : 0)) return true; } return false; }
 }

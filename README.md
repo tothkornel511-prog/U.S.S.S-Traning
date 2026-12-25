@@ -30,7 +30,10 @@ Nincs build-lépés: tiszta HTML/CSS/vanilla JS ES modulok.
   is csatolható tervenként (max. 3 MB/fájl, legfeljebb 6 db — lásd lent)
 - **Oktatási jegyzőkönyvek** — automatikus azonosító (TR-2026-001…), résztvevők,
   amelyek a személyek képzési előzményébe is bekerülnek
-- **Térkép** — felülnézet teljes felbontással, 3D-ben domborzattal és 1737 háztesttel, árnyékkal, fákkal és utcafénnyel (`assets/maps/epuletek.json`).
+- **Térkép** — felülnézet teljes felbontással, 3D-ben domborzattal és 1737 háztesttel, árnyékkal, fákkal és utcafénnyel (`assets/maps/epuletek.json`). Ahol már fel van mérve, ott a játék valódi városa látszik (`assets/maps/varos/`, `js/ops/varos.js`).
+- **Útvonaltervező** — megállók, akár három változat egyszerre, négy útmód, élő újratervezés húzás közben, kerülendő területek.
+- **Állami szervek székhelyei** — szabadon felvehetők, húzhatók, szerkeszthetők (`js/ops/hq.js`); az útvonal és az AI is ismeri őket.
+- **Műveletsablonok** — bármelyik terv elmenthető sablonnak, és új művelet indítható belőle.
   A házak alakja és magassága a műholdkép tetőiből és árnyékaiból becsült, nem pontos mérés.
   Minden pont húzható, beírható (a játékból másolt `vector3(...)` is), a jelölők nyilakkal léptethetők.
 - **PRAETOR hangja** — magyar neurális férfihang (Piper „Imre”), a böngészőben fut; az első

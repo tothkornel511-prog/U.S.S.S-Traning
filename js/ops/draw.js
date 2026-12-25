@@ -1,7 +1,7 @@
 /* Egy művelet kirajzolása a taktikai térképre. */
-import { JEL, UTV, AUTO } from "./const.js?v=109";
-import { along, lineLength, circle, dist, fmtDist } from "./geo.js?v=109";
-import { UNIT, units, orders, mainRoute } from "./model.js?v=109";
+import { JEL, UTV, AUTO } from "./const.js?v=110";
+import { along, lineLength, circle, dist, fmtDist } from "./geo.js?v=110";
+import { UNIT, units, orders, mainRoute } from "./model.js?v=110";
 
 const ICONS = new Map(), icon = (t) => { if (!ICONS.has(t)) ICONS.set(t, new Path2D((JEL[t] || JEL.poszt)[1])); return ICONS.get(t); };
 const MAN = new Path2D("M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-4.500 3.600-7 8-7s8 2.500 8 7");
