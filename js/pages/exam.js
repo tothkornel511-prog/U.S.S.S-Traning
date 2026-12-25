@@ -2,10 +2,10 @@ import {
   getExams, getExam, createExam, setExamAnswer, setExamFinalComment, setExamCategoryScore, setExamRecommendation, interruptExam, finishExam, deleteExam,
   getExamQuestions, getExamCategories, getExamCategoryCriteria, examScoreSummary, examSuggestedRecommendation, examElapsedMinutes, EXAM_MAX_SCORE, EXAM_PASS_PCT, EXAM_TARGET_MINUTES,
   promoteExamCandidate, getPositions, getInstructors, ref,
-} from "../store.js?v=108";
-import { hasRole, actorLabel, currentSession } from "../auth.js?v=108";
-import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal, sealMark } from "../utils.js?v=108";
-import { navigate } from "../router.js?v=108";
+} from "../store.js?v=109";
+import { hasRole, actorLabel, currentSession } from "../auth.js?v=109";
+import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal, sealMark } from "../utils.js?v=109";
+import { navigate } from "../router.js?v=109";
 
 const NOTE_TEMPLATES = ["Jó válasz", "Hiányos válasz", "Bizonytalan válasz", "Jó helyzetfelismerés", "Gyenge helyzetfelismerés", "Jó kommunikáció", "Gyenge kommunikáció", "Jó döntés", "Rossz döntés", "Kritikus hiba"];
 

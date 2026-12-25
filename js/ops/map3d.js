@@ -1,7 +1,7 @@
 /* Műholdas, dönthető 3D-s taktikai térkép – saját WebGL-motor, külső könyvtár nélkül.
    Ugyanaz a nézet a felülnézet (döntés 0°) és a 3D is; a rajzok a domborzatra simulnak. */
-import { loadGeo, terrain, heightAt, toUV, dist } from "./geo.js?v=108";
-import { City, COMMON } from "./city.js?v=108";
+import { loadGeo, terrain, heightAt, toUV, dist } from "./geo.js?v=109";
+import { City, COMMON } from "./city.js?v=109";
 
 const IMG = new URL("../../assets/maps/", import.meta.url), FOV = .62, EX = 1.35;
 const VS = `#version 300 es

@@ -1,9 +1,9 @@
 /* Műveletek adatmodellje: tervek, élő vezetés, egységek, parancsok, napló, értékelés, tervkészítés.
    Mind a kezelőfelület, mind az AI-parancsnok ezeken a függvényeken keresztül dolgozik. */
-import { readDoc, writeDoc, newId, getPersonnel, getLocations, createTrainingPlan, getTrainingPlans, moduleByCode, getInstructors, getModuleInstructor, logAudit, THEORY_PASS_THRESHOLD } from "../store.js?v=108";
-import { actorLabel, currentSession } from "../auth.js?v=108";
-import { AUTO, KSAB, HELY, UTV, JEL } from "./const.js?v=108";
-import { route, twoRoutes, lineLength, dist, fmtDist, fmtTime, nearestHospital, nearestPlace, heightAt, circle, findPlace, fromPct, plain, roads } from "./geo.js?v=108";
+import { readDoc, writeDoc, newId, getPersonnel, getLocations, createTrainingPlan, getTrainingPlans, moduleByCode, getInstructors, getModuleInstructor, logAudit, THEORY_PASS_THRESHOLD } from "../store.js?v=109";
+import { actorLabel, currentSession } from "../auth.js?v=109";
+import { AUTO, KSAB, HELY, UTV, JEL } from "./const.js?v=109";
+import { route, twoRoutes, lineLength, dist, fmtDist, fmtTime, nearestHospital, nearestPlace, heightAt, circle, findPlace, fromPct, plain, roads } from "./geo.js?v=109";
 
 export const KINDS = { konvoj: "Konvoj, átszállítás", rendezveny: "Rendezvénybiztosítás", objektum: "Objektumvédelem", sso: "SSO különleges művelet", gyakorlat: "Kiképzési gyakorlat" };
 export const RISKS = ["Alacsony", "Közepes", "Magas", "Kritikus"];

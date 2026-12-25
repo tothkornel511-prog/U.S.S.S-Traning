@@ -1,5 +1,5 @@
 /* A PRAETOR-jelvény élő gyűrűkkel és hullámmal; mérete szabadon változhat. */
-import { argus } from "./engine.js?v=108";
+import { argus } from "./engine.js?v=109";
 const IMG = new Image(); IMG.src = new URL("../../assets/argus/jelveny.webp", import.meta.url);
 const G = (a) => `rgba(255,190,84,${a})`, still = matchMedia("(prefers-reduced-motion: reduce)");
 export function hud(canvas, { wave = true, fill = .5 } = {}) {

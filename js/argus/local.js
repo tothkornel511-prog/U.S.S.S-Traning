@@ -1,10 +1,10 @@
 /* PRAETOR beépített parancsértelmezője: AI-kulcs nélkül, szabályok alapján érti a magyar kéréseket. */
-import { getPersonnel, allModulesFlat, moduleByCode, getTrainingPlans } from "../store.js?v=108";
-import { currentPath } from "../router.js?v=108";
-import { plain, findPlace, loadGeo, ALIAS } from "../ops/geo.js?v=108";
-import { BEO, HELY } from "../ops/const.js?v=108";
-import * as M from "../ops/model.js?v=108";
-import { argus, openPlan, wiki } from "./engine.js?v=108";
+import { getPersonnel, allModulesFlat, moduleByCode, getTrainingPlans } from "../store.js?v=109";
+import { currentPath } from "../router.js?v=109";
+import { plain, findPlace, loadGeo, ALIAS } from "../ops/geo.js?v=109";
+import { BEO, HELY } from "../ops/const.js?v=109";
+import * as M from "../ops/model.js?v=109";
+import { argus, openPlan, wiki } from "./engine.js?v=109";
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const HO = ["januar", "februar", "marcius", "aprilis", "majus", "junius", "julius", "augusztus", "szeptember", "oktober", "november", "december"], NAP = ["vasarnap", "hetfo", "kedd", "szerda", "csutortok", "pentek", "szombat"];

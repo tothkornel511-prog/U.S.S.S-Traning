@@ -509,17 +509,17 @@ const FREE_MODELS = [
 /* Erősebb ingyenes modellek az OpenRouteren (OPENROUTER_API_KEY titok). Csak ":free" modell
    kerülhet ide, így a kulcs akkor sem költ, ha van egyenleg a fiókon. Az ingyenes keret napi 50
    kérés; ha elfogy vagy a szolgáltató nem felel, a Cloudflare modelljei veszik át. */
-const STRONG_MODELS = ["z-ai/glm-5.3:free", "prime-intellect/intellect-4:free"];
-async function strongAi(key, messages, tools) {
+const STRONG_MODELS = [["z-ai/glm-5.3:free", "prime-intellect/intellect-4:free", "particle-ai/particle-1:free"], ["nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3.5-lightning:free", "recursive/flint-v1.1:free"]];
+async function strongAi(key, models, messages, tools) {
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST", signal: AbortSignal.timeout(75000),
+    method: "POST", signal: AbortSignal.timeout(50000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ models: STRONG_MODELS, messages, tools, max_tokens: 9000, reasoning: { effort: "medium" } }),
+    body: JSON.stringify({ models, messages, ...(tools.length ? { tools } : {}), max_tokens: 9000, reasoning: { effort: "medium" } }),
   });
   const o = await res.json().catch(() => null);
-  if (!res.ok || !o || o.error) throw new Error(`${res.status} ${String(o?.error?.message || "").slice(0, 200)}`);
+  if (!res.ok || !o || o.error) throw Object.assign(new Error(`${o?.error?.code || res.status} ${String(o?.error?.message || "").slice(0, 160)} ${String(o?.error?.metadata?.raw || "").slice(0, 160)}`.trim()), { code: o?.error?.code || res.status });
   if (o.choices?.[0]?.finish_reason === "length") throw new Error("félbeszakadt válasz");
-  return { model: String(o.model || STRONG_MODELS[0]), ...readFree(o) };
+  return { model: String(o.model || models[0]), ...readFree(o) };
 }
 function readFree(o) {
   const out = { text: "", think: "", calls: [] }, m = o?.choices?.[0]?.message || o || {};
@@ -552,17 +552,18 @@ async function handleFree(b, env, center, fail, request) {
   if (JSON.stringify(messages).length > 160000) return fail("Túl hosszú lett a beszélgetés, kezdj újat.");
   const tools = b.tools.map((t) => ({ type: "function", function: { name: String(t.name), description: String(t.description || ""), parameters: t.input_schema } }));
   const reply = (o) => new Response(JSON.stringify({ ok: true, ...o }), { headers: { ...corsHeaders(), "Content-Type": "application/json", "Cache-Control": "no-store" } });
-  if (strong) {
+  let ok = "";                                     // miért nem az erősebb modell felelt (a kulcs sosem kerül bele)
+  for (const models of strong ? STRONG_MODELS : []) {
     try {
-      const o = await strongAi(strong, [{ role: "system", content: AI_SYSTEM }, ...messages], tools);
+      const o = await strongAi(strong, models, [{ role: "system", content: AI_SYSTEM }, ...messages], tools);
       if (o.text || o.calls.length) return reply(o);
-      console.log("Üres AI-válasz", o.model);
-    } catch (e) { console.log("OpenRouter hiba", String(e && e.message || e)); }
+      ok = "üres válasz";
+    } catch (e) { ok = String(e && e.message || e).split(strong).join("***"); console.log("OpenRouter hiba", ok); if ([401, 402, 403].includes(e.code) || /per-day/.test(ok)) break; }
   }
   for (const [model, opt] of env.AI ? FREE_MODELS : []) {
     try {
       const o = readFree(await env.AI.run(model, { messages: [{ role: "system", content: AI_SYSTEM }, ...messages], tools, ...opt }));
-      if (o.text || o.calls.length) return reply({ model, ...o });
+      if (o.text || o.calls.length) return reply({ model, tartalek: ok || undefined, ...o });
       console.log("Üres AI-válasz", model);
     } catch (e) {
       const t = String(e && e.message || e);

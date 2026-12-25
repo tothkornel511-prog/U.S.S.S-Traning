@@ -1,16 +1,16 @@
 /* MŰVELETTERVEZŐ – teljes képernyős tervezőtérkép.
    Bal oldalt a műveletek és a rétegek, középen a műholdas, 3D-s térkép, jobbra a nyitott művelet kezelője
    (ugyanaz a nézet, mint a Műveleti központban, külön címmel, így a kettő egymástól függetlenül nyitva lehet). */
-import { getLocations, upsertLocation, getDistricts, upsertDistrict, deleteDistrict } from "../store.js?v=108";
-import { hasRole, hasSection, actorLabel } from "../auth.js?v=108";
-import { esc, toast, openModal, closeModal } from "../utils.js?v=108";
-import { navigate } from "../router.js?v=108";
-import { TacMap } from "../ops/map3d.js?v=108";
-import { JEL } from "../ops/const.js?v=108";
-import { fromPct, toUV, loadGeo, readXY, nearestPlace, fmtDist } from "../ops/geo.js?v=108";
-import * as M from "../ops/model.js?v=108";
-import { renderCommand, wizard, stop, redraw } from "./command.js?v=108";
-import { openLocationForm } from "./locations.js?v=108";
+import { getLocations, upsertLocation, getDistricts, upsertDistrict, deleteDistrict } from "../store.js?v=109";
+import { hasRole, hasSection, actorLabel } from "../auth.js?v=109";
+import { esc, toast, openModal, closeModal } from "../utils.js?v=109";
+import { navigate } from "../router.js?v=109";
+import { TacMap } from "../ops/map3d.js?v=109";
+import { JEL } from "../ops/const.js?v=109";
+import { fromPct, toUV, loadGeo, readXY, nearestPlace, fmtDist } from "../ops/geo.js?v=109";
+import * as M from "../ops/model.js?v=109";
+import { renderCommand, wizard, stop, redraw } from "./command.js?v=109";
+import { openLocationForm } from "./locations.js?v=109";
 
 const MAP = "los-santos", LAY = [["hely", "Védett helyszínek"], ["korzet", "Körzetek"], ["terv", "Többi művelet"]];
 let moving = false, on = { hely: true, korzet: true, terv: true }, rail = null, V = null;
@@ -62,7 +62,7 @@ function drawRail(pid) {
     if (d.n === "uj") wizard(); if (d.n === "sso") wizard("rajtautes"); if (d.n === "ures") navigate(`/map/${M.savePlan(M.blank()).id}`);
     if (d.dd) { deleteDistrict(d.dd, actorLabel()); toast("Körzet törölve"); }
     const t = d.site ? sites().find((l) => l.id === d.site) : d.dist ? districts().find((l) => l.id === d.dist) : null;
-    if (t) { if (pid) { const C = await import("./command.js?v=108"); C.flyTo(t.p, 700, 0); } else { V.map.fly({ x: t.p[0], y: t.p[1], d: 700 }); card({ ...t, [d.site ? "site" : "dist"]: true }); } if (innerWidth <= 900) document.getElementById("pl-tog").click(); }
+    if (t) { if (pid) { const C = await import("./command.js?v=109"); C.flyTo(t.p, 700, 0); } else { V.map.fly({ x: t.p[0], y: t.p[1], d: 700 }); card({ ...t, [d.site ? "site" : "dist"]: true }); } if (innerWidth <= 900) document.getElementById("pl-tog").click(); }
   };
 }
 

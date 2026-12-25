@@ -6,12 +6,12 @@
    de a hívási felület kompatibilis egy async átalakítással).
    ========================================================================== */
 
-import { bindStore, changed as liveChanged, isLive } from "./live.js?v=108";
+import { bindStore, changed as liveChanged, isLive } from "./live.js?v=109";
 import {
   LEVELS, SERVICE_STATUSES, POSITIONS, MODULES, LEVEL_MODULE_ORDER,
   PERSONNEL, ACCESS_CODES, PROTECTED_LOCATIONS, AUDIT_LOG_SEED, MAPS, DISTRICTS,
   RECRUITMENT_QUESTIONS, EXAM_QUESTIONS, EXAM_CATEGORIES, EXAM_CATEGORY_CRITERIA, RANK_ORDER,
-} from "./data.js?v=108";
+} from "./data.js?v=109";
 
 /* v7: Roxwood/Cayo Perico eltávolítva, csak Los Santos térkép maradt. */
 const NS = "usss_ets_v7_";
