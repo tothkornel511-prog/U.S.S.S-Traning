@@ -1,8 +1,8 @@
 /* Műholdas, dönthető 3D-s taktikai térkép – saját WebGL-motor, külső könyvtár nélkül.
    Ugyanaz a nézet a felülnézet (döntés 0°) és a 3D is; a rajzok a domborzatra simulnak. */
-import { EX, loadGeo, terrain, heightAt, surfaceAt, realAt, real, toUV, dist, szektor } from "./geo.js?v=113";
-import { City, COMMON } from "./city.js?v=113";
-import { Varos } from "./varos.js?v=113";
+import { EX, loadGeo, terrain, heightAt, surfaceAt, realAt, real, toUV, dist, szektor } from "./geo.js?v=114";
+import { City, COMMON } from "./city.js?v=114";
+import { Varos } from "./varos.js?v=114";
 
 const IMG = new URL("../../assets/maps/", import.meta.url), FOV = .62;
 const VS = `#version 300 es
@@ -20,7 +20,7 @@ void main(){if(ra>0.){vec2 k=(P.xy-rb.xy)/rb.zw;if(k.x>0.&&k.y>0.&&k.x<1.&&k.y<1
  vec3 V=(P-eye)/d;if(wet&&flat2<.5){vec2 w=P.xy*.09;vec3 n=normalize(vec3(vn(w)-.5+(vn(w*3.3)-.5)*.5,vn(w+31.)-.5+(vn(w*3.3+9.)-.5)*.5,7.));vec3 R=reflect(V,n);R.z=abs(R.z);c=mix(c,tone(sky(R)),(.10+.75*pow(1.-max(-V.z,0.),4.))*lit);}
  float f=flat2>.5?0.:clamp(1.-exp(-pow(max(0.,d-fogp.x)/fogp.y,1.35)),0.,fogp.z);o=vec4(mix(c,tone(sky(vec3(V.xy,max(V.z,0.)+.015))),f),1.);}`;
 
-const SV = "?v=113";
+const SV = "?v=114";
 /* Takarékos fokozat (0–3): ha a videókártya memóriája elfogy, például mert fut mellette a játék, eggyel feljebb lép, és újraépíti a képet. */
 let tak = +(sessionStorage.getItem("usss_tak") || 0);
 const xyText = (q) => { const s = szektor(q); return `${s ? `${s}   ` : ""}X ${q[0].toFixed(1)}   Y ${q[1].toFixed(1)}`; };

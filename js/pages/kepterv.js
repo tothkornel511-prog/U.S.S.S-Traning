@@ -1,11 +1,11 @@
 /* TERVEZÉS SAJÁT KÉPRE – alaprajz, képernyőkép vagy bármilyen fotó tervlapként.
    A képek az op_kepek közös adatban vannak (belépéshez kötve), a rájuk rajzolt elemek a művelet p.kepek listájában. */
-import { esc, toast, openModal, closeModal } from "../utils.js?v=113";
-import { readDoc, writeDoc, newId } from "../store.js?v=113";
-import { onLive } from "../live.js?v=113";
-import { TacMap } from "../ops/map3d.js?v=113";
-import { JEL } from "../ops/const.js?v=113";
-import * as M from "../ops/model.js?v=113";
+import { esc, toast, openModal, closeModal, shrinkImage } from "../utils.js?v=114";
+import { readDoc, writeDoc, newId } from "../store.js?v=114";
+import { onLive } from "../live.js?v=114";
+import { TacMap } from "../ops/map3d.js?v=114";
+import { JEL } from "../ops/const.js?v=114";
+import * as M from "../ops/model.js?v=114";
 
 const MAXDB = 24, OLDAL = 1800, HATAR = 420000;
 const COL = ["#d2ae52", "#4da3ff", "#ff5a4d", "#4ec98a", "#b48cff", "#f2efe7", "#0a0d13"];
@@ -18,19 +18,10 @@ const images = () => readDoc("op_kepek", []);
 const opt = (l, v) => l.map(([a, b]) => `<option value="${esc(a)}"${a === (v || "") ? " selected" : ""}>${esc(b)}</option>`).join("");
 
 /* ---- képek felvétele, törlése ---- */
-async function shrink(file) {                                        // akkora kép, ami gyorsan átmegy mindenkihez, de még éles
-  const b = await createImageBitmap(file); let k = Math.min(1, OLDAL / Math.max(b.width, b.height)), q = .86;
-  for (let i = 0; i < 9; i++) {
-    const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k)); const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height);
-    let src = c.toDataURL("image/webp", q); if (!src.startsWith("data:image/webp")) src = c.toDataURL("image/jpeg", q);
-    if (src.length < HATAR) { b.close(); return { src, w: c.width, h: c.height }; } if (q > .62) q -= .12; else k *= .8;
-  }
-  throw new Error("nagy");
-}
 export async function addImage(pid, file) {
   if (!file || !/^image\//.test(file.type)) { toast("Ez nem képfájl. PNG, JPG vagy WEBP képet válassz.", "warn"); return null; }
   if (images().length >= MAXDB) { toast(`Egyszerre legfeljebb ${MAXDB} kép lehet az összes műveletben. Törölj egy régit.`, "warn"); return null; }
-  let k; try { k = await shrink(file); } catch { toast("Ezt a képet nem sikerült megnyitni. Mentsd el PNG vagy JPG formában, és próbáld újra.", "warn"); return null; }
+  let k; try { k = await shrinkImage(file, OLDAL, HATAR); } catch { toast("Ezt a képet nem sikerült megnyitni. Mentsd el PNG vagy JPG formában, és próbáld újra.", "warn"); return null; }
   if (images().reduce((s, q) => s + (q.src?.length || 0), k.src.length) > 6e6) { toast("Betelt a képek közös tárhelye. Törölj egy régi képet, és próbáld újra.", "warn"); return null; }
   const p = M.getPlan(pid); if (!p) return null; const id = newId("KP") + Date.now().toString(36), n = (file.name || "").replace(/\.[a-z0-9]+$/i, "").slice(0, 60) || "Beillesztett kép";
   if (writeDoc("op_kepek", [...images(), { id, src: k.src }]) === false) { toast("Nem fér el a böngésző tárhelyén. Törölj egy régebbi képet.", "warn"); return null; }

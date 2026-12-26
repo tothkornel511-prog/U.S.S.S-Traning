@@ -6,8 +6,8 @@
    (lásd a lenti "TODO backend" jelzéseket).
    ========================================================================== */
 
-import { findAccessCode, getPerson } from "./store.js?v=113";
-import { live, liveLogin, liveActivate, liveLogout } from "./live.js?v=113";
+import { findAccessCode, getPerson, readDoc } from "./store.js?v=114";
+import { live, isLive, liveLogin, liveActivate, liveLogout } from "./live.js?v=114";
 
 const SESSION_KEY = "usss_ets_v1_session";
 
@@ -69,7 +69,7 @@ export async function login(usssId, code) {
 
 export function storeLiveSession(u) {
   const prev = currentSession();
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ usssId: u.usssId, role: u.role, sections: u.sections || [], name: u.name, loginAt: prev?.loginAt || new Date().toISOString() }));
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ usssId: u.usssId, role: u.role, sections: u.sections || [], name: u.name, nyom: !!u.nyom, loginAt: prev?.loginAt || new Date().toISOString() }));
 }
 export async function livePin(session, pin) {
   const r = await liveLogin(session.usssId, session.code, pin);
@@ -179,8 +179,18 @@ export function hasSection(sectionId) {
   if (!s) return false;
   if (sectionId === "dashboard") return true;
   if (s.usssId === SUPER_ADMIN_ID) return true;
+  if (sectionId === "nyomozas") return isLive() ? !!s.nyom : canInvestigate(s.usssId);
   return (s.sections || []).includes(sectionId);
 }
+
+/* SSO nyomozati részleg: az elnök, az alelnök, a kabinetfőnök, a Super Admin és
+   legfeljebb 5 kijelölt ember. Ezt a jogot az Adminisztrációban nem lehet
+   kiosztani; élő módban a szerver dönt róla (worker.js, "nyom"). */
+export const NYOM_HELY = 5;
+const NYOM_VEZ = /^(elnök|president|alelnök|vice president|kabinett?főnök|chief of staff)$/i;
+export const isLeader = (p) => !!p && NYOM_VEZ.test(String(p.position || "").trim());
+export const investigators = () => { const l = readDoc("sso_nyom_tagok", null); return Array.isArray(l) ? l : [{ usssId: "USSS-96" }]; };
+export const canInvestigate = (id) => id === SUPER_ADMIN_ID || isLeader(getPerson(id)) || investigators().some((t) => t.usssId === id);
 
 export function actorLabel() {
   const s = currentSession();

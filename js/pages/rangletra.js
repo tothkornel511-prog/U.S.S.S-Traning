@@ -1,8 +1,8 @@
 /* RANGLÉTRA – ki kinek a felettese, mi a dolga, és most ki tölti be a tisztséget. */
-import { getPersonnel } from "../store.js?v=113";
-import { hasSection } from "../auth.js?v=113";
-import { esc } from "../utils.js?v=113";
-import { GROUPS, RANKS, holders, boss, rankOf, rankIndex } from "../rangok.js?v=113";
+import { getPersonnel } from "../store.js?v=114";
+import { hasSection } from "../auth.js?v=114";
+import { esc } from "../utils.js?v=114";
+import { GROUPS, RANKS, holders, boss, rankOf, rankIndex } from "../rangok.js?v=114";
 
 export function renderRanks(box = document.getElementById("content")) {
   const P = getPersonnel(), link = hasSection("personnel"), rest = P.filter((p) => !rankOf(p.position)).sort((a, b) => rankIndex(a.position) - rankIndex(b.position) || a.name.localeCompare(b.name, "hu"));

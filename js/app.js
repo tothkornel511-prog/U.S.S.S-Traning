@@ -2,31 +2,31 @@
    U.S.S.S. ELITE TRAINING SYSTEM — APP ENTRY
    ========================================================================== */
 
-import { seedIfNeeded, globalSearch, getCustomCss, SECTIONS, syncSharedDataFromGithub } from "./store.js?v=113";
-import { isAuthenticated, currentSession, logout, hasSection, isSuperAdmin, ROLES, storeLiveSession } from "./auth.js?v=113";
-import { live, probe, connect, onLive, poke, token as liveToken } from "./live.js?v=113";
-import { mountArgus } from "./argus-dock.js?v=113";
-import { registerRoute, resolve, startRouter, navigate, currentPath, solo, openWindow } from "./router.js?v=113";
-import { esc, sealMark, closeModal, applyBranding, toast } from "./utils.js?v=113";
-import { renderLogin } from "./pages/login.js?v=113";
-import { renderDashboard } from "./pages/dashboard.js?v=113";
-import { renderPersonnelList } from "./pages/personnel.js?v=113";
-import { renderProfile } from "./pages/profile.js?v=113";
-import { renderMatrix } from "./pages/matrix.js?v=113";
-import { renderInstructors } from "./pages/instructors.js?v=113";
-import { renderProtocolsList, renderProtocolDetail } from "./pages/protocols.js?v=113";
-import { renderTrainingPlansList, renderTrainingPlanDetail } from "./pages/plans.js?v=113";
-import { renderLocationsList, renderLocationDetail } from "./pages/locations.js?v=113";
-import { renderRecruitmentHub, renderApplicantDetail } from "./pages/recruitment.js?v=113";
-import { renderExamList, renderExamDetail } from "./pages/exam.js?v=113";
-import { renderAdmin } from "./pages/admin.js?v=113";
-import { renderOperations } from "./pages/operations.js?v=113";
-import { renderReadiness } from "./pages/readiness.js?v=113";
-import { renderInvestigationList, renderInvestigationDetail } from "./pages/investigations.js?v=113";
-import { renderCovertOpList, renderCovertOpDetail } from "./pages/covert-ops.js?v=113";
-import { renderRanks } from "./pages/rangletra.js?v=113";
-import { renderChannelsCategories, renderChannelsCategory, renderChannelsDoc } from "./pages/channels.js?v=113";
-import { renderTrainingCenterCategories, renderTrainingCenterCategory } from "./pages/training-center.js?v=113";
+import { seedIfNeeded, globalSearch, getCustomCss, SECTIONS, syncSharedDataFromGithub } from "./store.js?v=114";
+import { isAuthenticated, currentSession, logout, hasSection, isSuperAdmin, ROLES, storeLiveSession } from "./auth.js?v=114";
+import { live, probe, connect, onLive, poke, token as liveToken } from "./live.js?v=114";
+import { mountArgus } from "./argus-dock.js?v=114";
+import { registerRoute, resolve, startRouter, navigate, currentPath, solo, openWindow } from "./router.js?v=114";
+import { esc, sealMark, closeModal, applyBranding, toast } from "./utils.js?v=114";
+import { renderLogin } from "./pages/login.js?v=114";
+import { renderDashboard } from "./pages/dashboard.js?v=114";
+import { renderPersonnelList } from "./pages/personnel.js?v=114";
+import { renderProfile } from "./pages/profile.js?v=114";
+import { renderMatrix } from "./pages/matrix.js?v=114";
+import { renderInstructors } from "./pages/instructors.js?v=114";
+import { renderProtocolsList, renderProtocolDetail } from "./pages/protocols.js?v=114";
+import { renderTrainingPlansList, renderTrainingPlanDetail } from "./pages/plans.js?v=114";
+import { renderLocationsList, renderLocationDetail } from "./pages/locations.js?v=114";
+import { renderRecruitmentHub, renderApplicantDetail } from "./pages/recruitment.js?v=114";
+import { renderExamList, renderExamDetail } from "./pages/exam.js?v=114";
+import { renderAdmin } from "./pages/admin.js?v=114";
+import { renderOperations } from "./pages/operations.js?v=114";
+import { renderReadiness } from "./pages/readiness.js?v=114";
+import { renderInvestigationList, renderInvestigationDetail } from "./pages/investigations.js?v=114";
+import { renderCovertOpList, renderCovertOpDetail } from "./pages/covert-ops.js?v=114";
+import { renderRanks } from "./pages/rangletra.js?v=114";
+import { renderChannelsCategories, renderChannelsCategory, renderChannelsDoc } from "./pages/channels.js?v=114";
+import { renderTrainingCenterCategories, renderTrainingCenterCategory } from "./pages/training-center.js?v=114";
 
 seedIfNeeded();
 applyCustomCss();
@@ -54,6 +54,8 @@ const NAV = Object.values(
     return groups;
   }, {})
 );
+/* A nyomozati részleget csak az látja, akit az auth.js canInvestigate beenged; kiosztani nem lehet. */
+{ const g = NAV.find((x) => x.items.some((i) => i.section === "sso")); g.items.splice(g.items.findIndex((i) => i.section === "sso") + 1, 0, { path: "/nyomozas", label: "SSO nyomozati részleg", icon: "⚿", section: "nyomozas" }); }
 /* A ranglétrát minden bejelentkezett ember látja. */
 { const g = NAV.find((x) => x.items.some((i) => i.section === "personnel")) || NAV[0]; g.items.splice(g.items.findIndex((i) => i.section === "personnel") + 1, 0, { path: "/rangletra", label: "Ranglétra", icon: "≣", section: null }); }
 
@@ -73,6 +75,7 @@ function pageTitleFor(path) {
   if (path.startsWith("/training-center/")) return { crumb: "Training Center", title: "Kategória" };
   if (path.startsWith("/command")) return { crumb: "Művelet és AI", title: "Műveleti központ" };
   if (path.startsWith("/sso")) return { crumb: "Művelet és AI", title: "SSO – State Special Operations" };
+  if (path.startsWith("/nyomozas")) return { crumb: "SSO", title: "Nyomozati részleg" };
   if (path.startsWith("/ai")) return { crumb: "Művelet és AI", title: "PRAETOR AI-parancsnok" };
   if (path.startsWith("/map")) return { crumb: "Művelet és AI", title: "Művelettervező" };
   const flat = NAV.flatMap((g) => g.items);
@@ -257,12 +260,14 @@ const lazy = (file, fn) => (p) => {
   });
 };
 registerRoute("/rangletra", () => renderRanks());
-registerRoute("/command", lazy("./pages/command.js?v=113", "renderCommand"));
-registerRoute("/command/:id", lazy("./pages/command.js?v=113", "renderCommand"));
-registerRoute("/map", lazy("./pages/map.js?v=113", "renderMapPage"));
-registerRoute("/map/:id", lazy("./pages/map.js?v=113", "renderMapPage"));
-registerRoute("/sso", lazy("./pages/sso.js?v=113", "renderSso"));
-registerRoute("/ai", lazy("./pages/ai.js?v=113", "renderAi"));
+registerRoute("/command", lazy("./pages/command.js?v=114", "renderCommand"));
+registerRoute("/command/:id", lazy("./pages/command.js?v=114", "renderCommand"));
+registerRoute("/map", lazy("./pages/map.js?v=114", "renderMapPage"));
+registerRoute("/map/:id", lazy("./pages/map.js?v=114", "renderMapPage"));
+registerRoute("/sso", lazy("./pages/sso.js?v=114", "renderSso"));
+registerRoute("/nyomozas", lazy("./pages/nyomozas.js?v=114", "renderNyomozas"));
+registerRoute("/nyomozas/:id", lazy("./pages/nyomozas.js?v=114", "renderUgy"));
+registerRoute("/ai", lazy("./pages/ai.js?v=114", "renderAi"));
 
 /* Az útvonal első (operations esetén első két) szegmenséből számolja ki,
    melyik "szoba" felel meg neki — ugyanaz az id, mint a SECTIONS-ban. */
@@ -322,7 +327,7 @@ const busy = () => {
   const a = document.activeElement;
   return !!document.getElementById("modal-overlay") || (a && document.getElementById("content")?.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
 };
-const ownRefresh = () => /^\/(command|sso|ai|map)/.test(currentPath());
+const ownRefresh = () => /^\/(command|sso|nyomozas|ai|map)/.test(currentPath());
 onLive((type, data) => {
   if (type === "state") livePill();
   if (type === "session") { storeLiveSession(data); if (document.getElementById("nav-root")) renderNav(); }

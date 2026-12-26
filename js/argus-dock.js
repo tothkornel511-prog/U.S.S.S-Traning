@@ -1,9 +1,9 @@
 /* PRAETOR minden oldalon: jobb alsó jelvény, kattintásra beszélgetőablak. */
-import { hasSection } from "./auth.js?v=113";
-import { currentPath } from "./router.js?v=113";
-import { argus, onArgus, ask, watch } from "./argus/engine.js?v=113";
-import { hud } from "./argus/hud.js?v=113";
-import { mountChat, STATE } from "./argus/chat.js?v=113";
+import { hasSection } from "./auth.js?v=114";
+import { currentPath } from "./router.js?v=114";
+import { argus, onArgus, ask, watch } from "./argus/engine.js?v=114";
+import { hud } from "./argus/hud.js?v=114";
+import { mountChat, STATE } from "./argus/chat.js?v=114";
 let box = null, off = null;
 export function mountArgus() {
   box?.remove(); off?.(); box = null; if (!hasSection("ai")) return;

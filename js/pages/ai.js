@@ -1,13 +1,13 @@
 /* PRAETOR nagy kijelző: minden felirata élő adat, és PRAETOR maga is átírhatja (kijelzo eszköz). */
-import { esc } from "../utils.js?v=113";
-import { currentSession, hasSection, ROLES } from "../auth.js?v=113";
-import { live, ping, onLive } from "../live.js?v=113";
-import { argus, onArgus, CORE } from "../argus/engine.js?v=113";
-import { hud } from "../argus/hud.js?v=113";
-import { mountChat, STATE } from "../argus/chat.js?v=113";
-import { plans, units, UNIT, mainRoute, elapsed } from "../ops/model.js?v=113";
-import { state as sso, ALERT } from "../ops/sso.js?v=113";
-import { toUV } from "../ops/geo.js?v=113";
+import { esc } from "../utils.js?v=114";
+import { currentSession, hasSection, ROLES } from "../auth.js?v=114";
+import { live, ping, onLive } from "../live.js?v=114";
+import { argus, onArgus, CORE } from "../argus/engine.js?v=114";
+import { hud } from "../argus/hud.js?v=114";
+import { mountChat, STATE } from "../argus/chat.js?v=114";
+import { plans, units, UNIT, mainRoute, elapsed } from "../ops/model.js?v=114";
+import { state as sso, ALERT } from "../ops/sso.js?v=114";
+import { toUV } from "../ops/geo.js?v=114";
 const C = { zold: "#46e04a", arany: "#ffb83e", piros: "#ff5a4d", kek: "#5fb0ff", feher: "#d9dbe0" };
 const two = (n) => String(Math.floor(n)).padStart(2, "0"), up = (s) => `${two(s / 3600)}:${two((s / 60) % 60)}:${two(s % 60)}`;
 export function renderAi(box) {

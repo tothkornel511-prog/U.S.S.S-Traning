@@ -1,6 +1,6 @@
-import { getAccessCodes, upsertAccessCode, revokeAccessCode, generateCode, getAuditLog, getPersonnel, resetAllData, ref, getPositionEntries, addPosition, removePosition, getCustomCss, setCustomCss, getInvestigationCategories, addInvestigationCategory, removeInvestigationCategory, getCovertOpClassifications, addCovertOpClassification, removeCovertOpClassification, exportAllData, importAllData, getStorageReport, SECTIONS, BRANDING_SLOTS, MAX_BRANDING_BYTES, getBrandingUrl, getBrandingOverride, setBrandingOverride, clearBrandingOverride } from "../store.js?v=113";
-import { hasRole, isSuperAdmin, SUPER_ADMIN_ID, actorLabel, ROLES, hasSuperAdminPin, clearSuperAdminPin, hasSuperAdminCode, clearSuperAdminCode, liveMode } from "../auth.js?v=113";
-import { esc, fmtDateTime, toast, openModal, closeModal, applyBranding } from "../utils.js?v=113";
+import { getAccessCodes, upsertAccessCode, revokeAccessCode, generateCode, getAuditLog, getPersonnel, resetAllData, ref, getPositionEntries, addPosition, removePosition, getCustomCss, setCustomCss, getInvestigationCategories, addInvestigationCategory, removeInvestigationCategory, getCovertOpClassifications, addCovertOpClassification, removeCovertOpClassification, exportAllData, importAllData, getStorageReport, SECTIONS, BRANDING_SLOTS, MAX_BRANDING_BYTES, getBrandingUrl, getBrandingOverride, setBrandingOverride, clearBrandingOverride } from "../store.js?v=114";
+import { hasRole, hasSection, isSuperAdmin, SUPER_ADMIN_ID, actorLabel, ROLES, hasSuperAdminPin, clearSuperAdminPin, hasSuperAdminCode, clearSuperAdminCode, liveMode } from "../auth.js?v=114";
+import { esc, fmtDateTime, toast, openModal, closeModal, applyBranding } from "../utils.js?v=114";
 
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -531,7 +531,7 @@ function renderDevTab(content) {
   );
 
   document.getElementById("dev-export").addEventListener("click", () => {
-    const payload = exportAllData();
+    const payload = exportAllData(hasSection("nyomozas"));
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);

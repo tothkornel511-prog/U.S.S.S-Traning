@@ -1,4 +1,4 @@
-import { RANKS, EXTRA } from "./rangok.js?v=113";
+import { RANKS, EXTRA } from "./rangok.js?v=114";
 /* ==========================================================================
    U.S.S.S. ELITE TRAINING SYSTEM — SEED DATA
    Ez a fájl csak a kezdeti / alap adatokat tartalmazza.

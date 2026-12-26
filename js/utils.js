@@ -2,8 +2,8 @@
    U.S.S.S. ELITE TRAINING SYSTEM — UI SEGÉDFÜGGVÉNYEK
    ========================================================================== */
 
-import { getBrandingOverride } from "./store.js?v=113";
-import { token as liveToken } from "./live.js?v=113";
+import { getBrandingOverride } from "./store.js?v=114";
+import { token as liveToken } from "./live.js?v=114";
 
 /* Fájlfeltöltés a GitHub repóba egy Cloudflare Worker proxin keresztül,
    ahelyett hogy a fájl base64-ként a localStorage-ban végezné (ami az 5 MB-os
@@ -146,6 +146,17 @@ export function openModal(innerHtml, { large = false } = {}) {
     b.addEventListener("click", closeModal)
   );
   return overlay;
+}
+
+/* Kép kicsinyítése: legfeljebb max képpont széles vagy magas, és hatar karakternél rövidebb. */
+export async function shrinkImage(file, max, hatar) {
+  const b = await createImageBitmap(file); let k = Math.min(1, max / Math.max(b.width, b.height)), q = .86;
+  for (let i = 0; i < 9; i++) {
+    const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k)); const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height);
+    let src = c.toDataURL("image/webp", q); if (!src.startsWith("data:image/webp")) src = c.toDataURL("image/jpeg", q);
+    if (src.length < hatar) { b.close(); return { src, w: c.width, h: c.height }; } if (q > .62) q -= .12; else k *= .8;
+  }
+  throw new Error("nagy");
 }
 
 export function closeModal() {

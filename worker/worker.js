@@ -188,6 +188,9 @@ const DOCS = {
   op_log: { r: ["command", "sso"], w: 1 },
   sso_state: { r: ["sso"], w: 2 },
   sso_members: { r: ["sso"], w: 2 },
+  sso_nyom_tagok: { r: "nyom", w: "super" },
+  sso_nyom_ugyek: { r: "nyom", w: 1 },
+  sso_nyom_kepek: { r: "nyom", w: 1 },
   access_codes: { r: ["admin"], w: 3 },
   audit_log: { r: ["admin"], w: 1, append: true },
   covert_ops: { r: "super", w: 3 },
@@ -199,6 +202,10 @@ const DOCS = {
   tc_categories: { r: "super", w: 3 },
   tc_files: { r: "super", w: 3 },
 };
+/* SSO nyomozati részleg: az elnök, az alelnök, a kabinetfőnök, a Super Admin és legfeljebb 5 kijelölt ember. */
+const NYOM_VEZ = /^(elnök|president|alelnök|vice president|kabinett?főnök|chief of staff)$/i;
+const NYOM_HELY = 5, NYOM_ALAP = [{ usssId: "USSS-96" }], REJTETT = "••••••••";
+const vezeto = (p) => !!p && NYOM_VEZ.test(String(p.position || "").trim());
 const CHUNK = 400000;           // karakter / tárolt darab
 const MAX_PATCH = 6 * 1024 * 1024;
 
@@ -251,9 +258,20 @@ export class UsssCenter {
   who(usssId) {
     const person = (this.docs.get("personnel") || []).find((p) => p.usssId === usssId);
     const name = person ? person.name : usssId;
-    if (usssId === SUPER_ADMIN_ID) return { usssId, role: "ADMIN", sections: [], name, super: true };
+    if (usssId === SUPER_ADMIN_ID) return { usssId, role: "ADMIN", sections: [], name, super: true, nyom: true };
     const e = (this.docs.get("access_codes") || []).find((a) => a.usssId === usssId);
-    return e ? { usssId, role: e.role, sections: e.sections || [], name } : null;
+    return e ? { usssId, role: e.role, sections: e.sections || [], name, vez: vezeto(person), nyom: this.nyomozo(usssId) } : null;
+  }
+  nyomozo(usssId) {
+    if (usssId === SUPER_ADMIN_ID || vezeto((this.docs.get("personnel") || []).find((p) => p.usssId === usssId))) return true;
+    const l = this.docs.get("sso_nyom_tagok");
+    return (Array.isArray(l) ? l : NYOM_ALAP).some((t) => t.usssId === usssId);
+  }
+  /* A nyomozati részleg tagjainak belépési kódját más adminisztrátor sem látja: különben a nevükben be tudna lépni. */
+  view(u, name) {
+    const v = this.docs.get(name);
+    if (name !== "access_codes" || u.super || !Array.isArray(v)) return v;
+    return v.map((a) => (a.usssId !== u.usssId && this.nyomozo(a.usssId) ? { ...a, code: REJTETT } : a));
   }
   async session(token) {
     if (typeof token !== "string" || token.length < 32) return null;
@@ -271,12 +289,14 @@ export class UsssCenter {
     const d = DOCS[name];
     if (!d || !u) return false;
     if (u.super || d.r === "*") return true;
+    if (d.r === "nyom") return !!u.nyom;
     return Array.isArray(d.r) && d.r.some((s) => u.sections.includes(s));
   }
   canWrite(u, name) {
     const d = DOCS[name];
     if (!d || !u) return false;
     if (d.append) return true;
+    if (d.w === "super") return !!u.super;
     return this.canRead(u, name) && (u.super || (ROLE_LEVEL[u.role] || 0) >= d.w);
   }
 
@@ -323,7 +343,7 @@ export class UsssCenter {
     const docs = {}, denied = [], missing = [];
     for (const name of Object.keys(DOCS)) {
       if (!this.docs.has(name)) { missing.push(name); continue; }
-      if (this.canRead(u, name)) docs[name] = this.docs.get(name); else denied.push(name);
+      if (this.canRead(u, name)) docs[name] = this.view(u, name); else denied.push(name);
     }
     return { ok: true, rev: this.meta.rev, session: u, docs, denied, missing };
   }
@@ -334,6 +354,13 @@ export class UsssCenter {
     if (!d || !this.canWrite(u, p.k)) return { ok: false, k: p.k, error: "Ehhez nincs jogosultságod." };
     const cur = this.docs.get(p.k);
     let next;
+    if (p.k === "sso_nyom_ugyek" && !u.super && !u.vez && (!p.id || (p.del || []).length)) return { ok: false, k: p.k, error: "Ügyet csak a vezetés törölhet." };
+    if (p.k === "access_codes" && !u.super) {
+      if (!p.id && Array.isArray(cur) && cur.length) return { ok: false, k: p.k, error: "Hibás kérés." };
+      const regi = new Map((cur || []).map((a) => [a.usssId, a]));
+      if ([...(p.del || []), ...(p.set || []).filter((a) => a && a.code !== REJTETT && a.code !== regi.get(a.usssId)?.code).map((a) => a.usssId)].some((id) => id !== u.usssId && this.nyomozo(id))) return { ok: false, k: p.k, error: "A nyomozati részleg tagjainak kódját csak a Super Admin módosíthatja." };
+      p.set = (p.set || []).map((a) => (a && a.code === REJTETT && regi.has(a.usssId) ? { ...a, code: regi.get(a.usssId).code } : a));
+    }
     if (p.id) {
       if (!["id", "usssId", "name"].includes(p.id)) return { ok: false, k: p.k, error: "Hibás kérés." };
       const m = new Map((Array.isArray(cur) ? cur : []).map((r) => [r[p.id], r]));
@@ -352,6 +379,11 @@ export class UsssCenter {
     if (next === undefined) return { ok: false, k: p.k, error: "Hibás kérés." };
     // Védőháló: az állományt senki ne tudja egyetlen mozdulattal kiüríteni.
     if (p.k === "personnel" && (!Array.isArray(next) || (cur && next.length < cur.length - 3))) return { ok: false, k: p.k, error: "Egyszerre legfeljebb 3 személy törölhető." };
+    if (p.k === "personnel" && !u.super) {
+      const volt = new Set((cur || []).filter(vezeto).map((x) => x.usssId));
+      if (next.some((x) => vezeto(x) && !volt.has(x.usssId))) return { ok: false, k: p.k, error: "Elnököt, alelnököt és kabinetfőnököt csak a Super Admin nevezhet ki." };
+    }
+    if (p.k === "sso_nyom_tagok" && (!Array.isArray(next) || next.length > NYOM_HELY)) return { ok: false, k: p.k, error: `A nyomozati részlegben legfeljebb ${NYOM_HELY} kijelölt hely van.` };
     await this.save(p.k, next);
     return { ok: true, k: p.k, rev: this.meta.rev };
   }
@@ -362,12 +394,13 @@ export class UsssCenter {
     return [...m].map(([usssId, name]) => ({ usssId, name }));
   }
   cast(msg, name, except) {
-    const s = JSON.stringify(msg);
+    const s = JSON.stringify(msg), kodok = name === "access_codes";
     this.state.getWebSockets().forEach((ws) => {
       const a = ws.deserializeAttachment();
       if (ws === except || !a || !a.usssId) return;
-      if (name && !this.canRead(this.who(a.usssId), name)) return;
-      try { ws.send(s); } catch { /* bontott kapcsolat */ }
+      const w = name ? this.who(a.usssId) : null;
+      if (name && !this.canRead(w, name)) return;
+      try { ws.send(kodok && !w.super ? JSON.stringify({ t: "p", k: name, v: this.view(w, name), by: msg.by }) : s); } catch { /* bontott kapcsolat */ }
     });
   }
 
@@ -435,12 +468,13 @@ export class UsssCenter {
     if (m.t === "ping") { ws.send('{"t":"pong"}'); return; }
     if (m.t === "p") {
       const p = { k: m.k, id: m.id, set: m.set, del: m.del, order: m.order, v: m.v };
-      const r = await this.patch(u, p);
+      const tagok = () => (this.docs.get("personnel") || []).filter((x) => this.nyomozo(x.usssId)).map((x) => x.usssId).join();
+      const elotte = tagok(), r = await this.patch(u, p);
       ws.send(JSON.stringify({ t: "ok", n: m.n, ...r }));
-      if (!r.ok) { if (this.docs.has(p.k) && this.canRead(u, p.k)) ws.send(JSON.stringify({ t: "p", k: p.k, v: this.docs.get(p.k) })); return; }
+      if (!r.ok) { if (this.docs.has(p.k) && this.canRead(u, p.k)) ws.send(JSON.stringify({ t: "p", k: p.k, v: this.view(u, p.k) })); return; }
       if (typeof p.v === "number") p.v = this.docs.get(p.k);
       this.cast({ t: "p", ...p, by: u.name }, p.k, ws);
-      if (p.k === "access_codes") this.state.getWebSockets().forEach((x) => {
+      if (p.k === "access_codes" || tagok() !== elotte) this.state.getWebSockets().forEach((x) => {
         const y = x.deserializeAttachment(), w = y && y.usssId && this.who(y.usssId);
         if (y && y.usssId) { if (!w) { x.send('{"t":"auth"}'); x.close(4001, "auth"); } else if (x !== ws) x.send(JSON.stringify({ t: "all", ...this.pull(w) })); }
       });
@@ -468,7 +502,8 @@ Munkamódszer:
 - Kiképzésnél a tényleges vizsgaeredményekből indulj ki (80% a határ). Oktató csak az lehet, aki az adott modulra jogosult: ezt az oktatok lekérdezés mondja meg.
 - Műveletnél a tervkészítő adja az útvonalakat, posztokat, beosztást, fázisokat és tartalékterveket. Utána nézd meg az értékelést, és a javítható hiányt javítsd.
 - Az önkormányzat ranglétrája: Elnök, Alelnök, Kabinetfőnök (a miniszterek munkáját koordinálja), Védelmi miniszter (Sheriffség, LSPD és a titkosszolgálat), Belbiztonsági miniszter (terrorveszély, nagy szervezetek; a védelmi miniszter helyettese), Igazságügyi miniszter (bíróság, ügyészség, ügyvédi szolgálat), Gazdasági és pénzügyi miniszter (államkassza, támogatások), Közlekedési és fejlesztési miniszter, Kommunikációs miniszter, Egészségügyi miniszter, Kampánymenedzser, Műveleti parancsnok (U.S.S.S. Director, a védelmi miniszter beosztottja), Ügynök, Főügyész, Bíró, Ügyvéd, Adminisztrátor. A részletes feladatokat és a jelenlegi tisztségviselőket a lekerdezes ranglétra adja. Kiemelten védett személy az elnök, az alelnök, a kabinetfőnök és a miniszterek. Az ügynök nem támadó egység és nem rendvédelem: nem akadályoz meg rablást és nem járőrözik.
-- Az SSO (State Special Operations) különleges egység: rajtaütés, túszmentés, kivonás, ellencsapás, légi és vízi bevetés. Vezetője Dominic Hayes.
+- Az SSO (State Special Operations) különleges egység: rajtaütés, túszmentés, kivonás, ellencsapás, légi és vízi bevetés. Vezetője Dominic Hayes. Létszáma nincs korlátozva.
+- Az SSO nyomozati részlege zárt: az elnök, az alelnök, a kabinetfőnök, Dominic Hayes és legfeljebb 5 kijelölt ember fér hozzá. Ügyeit a lekerdezes eszköz nyomozas kérésével éred el; ha az eszköz elutasít, csak annyit mondj, hogy a felhasználónak ehhez nincs hozzáférése, a tagokról és az ügyekről semmit.
 - A „védett személy” kifejezést mindig teljesen írd ki. Használható fegyverek: sokkoló, lámpa, Glock 17, Glock 18C, AR-15, HK 416.
 - A nagy kijelződet a kijelzo eszközzel írhatod át, ha valamit mutatni kérnek.
 - Törlést, művelet lezárását, állomány- és vizsgaadat módosítását csak kifejezett kérésre végezz.
