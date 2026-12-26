@@ -27,5 +27,31 @@
       "operations/calendar",
       "admin"
     ]
+  },
+  {
+    "usssId": "USSS-80",
+    "role": "TRAINING",
+    "code": "UF3D-NC4M",
+    "sections": [
+      "command",
+      "map",
+      "sso",
+      "ai",
+      "personnel",
+      "matrix",
+      "plans",
+      "protocols",
+      "recruitment",
+      "locations",
+      "readiness",
+      "operations/reports",
+      "operations/events",
+      "operations/assignments",
+      "operations/protectees",
+      "operations/advance",
+      "operations/protection-levels",
+      "operations/succession",
+      "operations/calendar"
+    ]
   }
 ]
