@@ -1,16 +1,16 @@
 /* MŰVELETI KÖZPONT – tervezés, élő vezetés, kivetítő. */
-import { esc, toast, openModal, closeModal, applyBranding } from "../utils.js?v=112";
-import { hasRole, currentSession, actorLabel } from "../auth.js?v=112";
-import { getPersonnel, logAudit, newId } from "../store.js?v=112";
-import { onLive } from "../live.js?v=112";
-import { navigate, currentPath, openWindow, solo } from "../router.js?v=112";
-import { TacMap } from "../ops/map3d.js?v=112";
-import { drawPlan, drawGrid, hitTest } from "../ops/draw.js?v=112";
-import { UTV, JEL, AUTO, KSAB, BEO, FEGY } from "../ops/const.js?v=112";
-import { hely, MOD, variants, loadGeo, route, through, placeOn, readXY, lineLength, dist, fmtDist, fmtTime, nearestPlace, nearestHospital, szektor } from "../ops/geo.js?v=112";
-import { addImage, dropImage, pickFile, kepPane, openBoard, boardOpen, closeBoard } from "./kepterv.js?v=112";
-import { hqForm } from "./hqform.js?v=112";
-import * as M from "../ops/model.js?v=112";
+import { esc, toast, openModal, closeModal, applyBranding } from "../utils.js?v=113";
+import { hasRole, currentSession, actorLabel } from "../auth.js?v=113";
+import { getPersonnel, logAudit, newId } from "../store.js?v=113";
+import { onLive } from "../live.js?v=113";
+import { navigate, currentPath, openWindow, solo } from "../router.js?v=113";
+import { TacMap } from "../ops/map3d.js?v=113";
+import { drawPlan, drawGrid, hitTest } from "../ops/draw.js?v=113";
+import { UTV, JEL, AUTO, KSAB, BEO, FEGY } from "../ops/const.js?v=113";
+import { hely, MOD, variants, loadGeo, route, through, placeOn, readXY, lineLength, dist, fmtDist, fmtTime, nearestPlace, nearestHospital, szektor } from "../ops/geo.js?v=113";
+import { addImage, dropImage, pickFile, kepPane, openBoard, boardOpen, closeBoard } from "./kepterv.js?v=113";
+import { hqForm } from "./hqform.js?v=113";
+import * as M from "../ops/model.js?v=113";
 
 const TOOLS = [["pan", "Kijelölés"], ["cso", "Csoport"], ["ut", "Útvonal"], ["jel", "Jelölő"], ["hq", "Székhely"], ["zona", "Rajz"], ["mer", "Mérés"]], RAJZ = [["zona", "Terület"], ["kor", "Kör"], ["nyil", "Nyíl"], ["szov", "Felirat"]];
 const HINT = { cso: "Húzz keretet a rajzok köré, vagy koppints rájuk egyesével. A kijelölteket együtt húzhatod arrébb.", hq: "Kattints az épületre: ott veheted fel a székhelyet.", ut: "Kattints az indulásra, aztán a célra. A kész vonalat bárhol megfoghatod, és áthúzhatod egy másik útra.", jel: "Kattints oda, ahová a jelölő kerül.", zona: "Kattintsd körbe a területet, aztán Kész.", kor: "Kattints a közepére, aztán a szélére.", nyil: "Kattints a kezdőpontra, aztán oda, ahová mutat.", szov: "Kattints oda, ahová a felirat kerül.", mer: "Kattints két pontra.", hely: "Kattints a térképen a célpontra." };

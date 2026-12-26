@@ -3,10 +3,10 @@ import {
   getChannelDocs, getChannelDoc, createChannelDoc, updateChannelDoc, deleteChannelDoc,
   getChannelQuestions, createChannelQuestion, deleteChannelQuestion,
   CHANNEL_DOC_STATUSES, ATTACHMENT_MAX_UPLOAD_BYTES, formatFileSize,
-} from "../store.js?v=112";
-import { isSuperAdmin, actorLabel } from "../auth.js?v=112";
-import { esc, fmtDateTime, toast, openModal, closeModal, renderRichText, uploadFileToGitHub } from "../utils.js?v=112";
-import { navigate } from "../router.js?v=112";
+} from "../store.js?v=113";
+import { isSuperAdmin, actorLabel } from "../auth.js?v=113";
+import { esc, fmtDateTime, toast, openModal, closeModal, renderRichText, uploadFileToGitHub } from "../utils.js?v=113";
+import { navigate } from "../router.js?v=113";
 
 const DENIED = `<div class="denied"><div class="ic">⚠</div><h3>Hozzáférés megtagadva</h3><p class="text-low">A Csatornák kizárólag a Super Admin fiók számára elérhetők.</p></div>`;
 

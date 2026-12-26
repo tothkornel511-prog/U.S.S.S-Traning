@@ -1,11 +1,11 @@
 /* TERVEZÉS SAJÁT KÉPRE – alaprajz, képernyőkép vagy bármilyen fotó tervlapként.
    A képek az op_kepek közös adatban vannak (belépéshez kötve), a rájuk rajzolt elemek a művelet p.kepek listájában. */
-import { esc, toast, openModal, closeModal } from "../utils.js?v=112";
-import { readDoc, writeDoc, newId } from "../store.js?v=112";
-import { onLive } from "../live.js?v=112";
-import { TacMap } from "../ops/map3d.js?v=112";
-import { JEL } from "../ops/const.js?v=112";
-import * as M from "../ops/model.js?v=112";
+import { esc, toast, openModal, closeModal } from "../utils.js?v=113";
+import { readDoc, writeDoc, newId } from "../store.js?v=113";
+import { onLive } from "../live.js?v=113";
+import { TacMap } from "../ops/map3d.js?v=113";
+import { JEL } from "../ops/const.js?v=113";
+import * as M from "../ops/model.js?v=113";
 
 const MAXDB = 24, OLDAL = 1800, HATAR = 420000;
 const COL = ["#d2ae52", "#4da3ff", "#ff5a4d", "#4ec98a", "#b48cff", "#f2efe7", "#0a0d13"];

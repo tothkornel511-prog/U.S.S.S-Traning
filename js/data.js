@@ -1,3 +1,4 @@
+import { RANKS, EXTRA } from "./rangok.js?v=113";
 /* ==========================================================================
    U.S.S.S. ELITE TRAINING SYSTEM — SEED DATA
    Ez a fájl csak a kezdeti / alap adatokat tartalmazza.
@@ -15,73 +16,12 @@ export const LEVELS = [
 
 export const SERVICE_STATUSES = ["Újonc", "Aktív", "Inaktív", "Felfüggesztett"];
 
+/* A választható beosztások: a ranglétra (rangok.js) és a rajta kívüli beosztások. */
 export const POSITIONS = [
-  { group: "Jelenlegi beosztások", items: ["Elnök", "Alelnök", "Kabinetfőnök", "State Special Operations / Secretary of Homeland Security", "Egészségügyi miniszter", "Kampánymenedzser", "Kommunikációs miniszter", "Egészségügyi államtitkár", "LSNTA vezetője", "Műveleti parancsnok", "Ügynök", "Karbantartó", "Személyi edző", "Terepügynök", "Nyomdai előkészítő"] },
-  { group: "U.S.S.S.", items: ["U.S.S.S Director", "Oktatásvezető", "U.S.S.S Agent", "Terepügynök"] },
-  {
-    group: "Önkormányzat",
-    items: [
-      "President",
-      "Vice President",
-      "Chief Of Staff",
-      "Secretary of Defense",
-      "Secretary of Homeland Security",
-      "Secretary of Development",
-      "Secretary of Public Relations",
-      "Campaign Manager",
-      "Secretary of Health",
-      "Secretary of Transportation",
-      "Attorney General",
-      "Judge",
-      "Lawyer",
-      "Jogász",
-      "Administration",
-    ],
-  },
-  { group: "Egyéb", items: ["Karbantartó"] },
+  { group: "Ranglétra", items: RANKS.map((r) => r.hu) },
+  { group: "További beosztások", items: ["State Special Operations / Secretary of Homeland Security", "Terepügynök", ...EXTRA.map(([n]) => n)] },
 ];
 
-/* Az önkormányzati/U.S.S.S. ranglétra sorrendje — erre rendezi a rendszer
-   az Állomány listát és a Kiképzési Áttekintés mátrixot (lásd store.js
-   RANK_ORDER/positionRankIndex). Aki nincs a listán (vagy nincs pozíciója),
-   a sor végére kerül, név szerint ábécésorrendben. */
-export const RANK_ORDER = [
-  "Elnök",
-  "Alelnök",
-  "Kabinetfőnök",
-  "State Special Operations / Secretary of Homeland Security",
-  "Egészségügyi miniszter",
-  "Kampánymenedzser",
-  "Kommunikációs miniszter",
-  "Egészségügyi államtitkár",
-  "LSNTA vezetője",
-  "Műveleti parancsnok",
-  "Ügynök",
-  "Karbantartó",
-  "Személyi edző",
-  "Terepügynök",
-  "Nyomdai előkészítő",
-  "President",
-  "Vice President",
-  "Chief Of Staff",
-  "Secretary of Defense",
-  "Secretary of Homeland Security",
-  "Secretary of Development",
-  "Secretary of Public Relations",
-  "Campaign Manager",
-  "Secretary of Health",
-  "Secretary of Transportation",
-  "Oktatásvezető",
-  "U.S.S.S Director",
-  "U.S.S.S Agent",
-  "Terepügynök",
-  "Attorney General",
-  "Judge",
-  "Lawyer",
-  "Jogász",
-  "Administration",
-  "Karbantartó",
-];
 
 /* Minden modul EGYSZER szerepel az adatbázisban (H, I, J is), a "levels" tömb
    mondja meg, mely képzési szinte(ke)n jelenik meg. "spec" = szinten kívüli.

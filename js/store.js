@@ -6,12 +6,13 @@
    de a hívási felület kompatibilis egy async átalakítással).
    ========================================================================== */
 
-import { bindStore, changed as liveChanged, isLive } from "./live.js?v=112";
+import { RANKS, rankIndex, rankOf } from "./rangok.js?v=113";
+import { bindStore, changed as liveChanged, isLive } from "./live.js?v=113";
 import {
   LEVELS, SERVICE_STATUSES, POSITIONS, MODULES, LEVEL_MODULE_ORDER,
   PERSONNEL, ACCESS_CODES, PROTECTED_LOCATIONS, AUDIT_LOG_SEED, MAPS, DISTRICTS,
-  RECRUITMENT_QUESTIONS, EXAM_QUESTIONS, EXAM_CATEGORIES, EXAM_CATEGORY_CRITERIA, RANK_ORDER,
-} from "./data.js?v=112";
+  RECRUITMENT_QUESTIONS, EXAM_QUESTIONS, EXAM_CATEGORIES, EXAM_CATEGORY_CRITERIA,
+} from "./data.js?v=113";
 
 /* v7: Roxwood/Cayo Perico eltávolítva, csak Los Santos térkép maradt. */
 const NS = "usss_ets_v7_";
@@ -227,6 +228,7 @@ function seedAndPatch() {
   applyHijSplitPatch();
   applyRecruitmentSeedPatch();
   applyLocationIdFixPatch();
+  applyRanks2026Patch();
   applyCommandCenterSeedPatch();
   applyGovernmentHierarchySeedPatch();
   applyCommandCenterCatalogSeedPatch();
@@ -606,14 +608,11 @@ export function removePosition(name, actorLabel) {
   logAudit(actorLabel, "Pozíció törölve", name);
 }
 
-/* Ranglétra szerinti sorrend (lásd data.js RANK_ORDER) — egyszerű, egyetlen
+/* Ranglétra szerinti sorrend (lásd rangok.js) — egyszerű, egyetlen
    .sort() hívás, nincs külön tárolt sorrend-mező: aki nincs a listán, a
    végére kerül, azon belül név szerint. Ugyanaz fut mindenhol (Állomány,
    Kiképzési Áttekintés), ezért csak itt van definiálva. */
-export function positionRankIndex(position) {
-  const i = RANK_ORDER.indexOf(position);
-  return i === -1 ? RANK_ORDER.length : i;
-}
+export const positionRankIndex = rankIndex;
 export function sortByRank(list) {
   return [...list].sort((a, b) =>
     positionRankIndex(a.position) - positionRankIndex(b.position) || a.name.localeCompare(b.name, "hu")
@@ -1306,31 +1305,23 @@ export function setProtectionLevelNote(levelId, text, actorLabel) {
   write(KEYS.protectionLevelNotes, notes);
   logAudit(actorLabel, "Védelmi fokozat megjegyzés módosítva", levelId);
 }
-export const GOVERNMENT_HIERARCHY = [
-  ["President", "Elnök", "Az önkormányzat legfőbb vezetője és végső döntéshozója."],
-  ["Vice President", "Alelnök", "Az elnök helyettese, az önkormányzati működés vezetői felügyelete."],
-  ["Chief Of Staff", "Kabinettfőnök", "Az összes miniszteri munka koordinálása; közvetlen elszámolás az elnök és az alelnök felé."],
-  ["Secretary of Defense", "Védelmi miniszter", "A teljes rendvédelem koordinálása, beleértve a Sheriffséget, az LSPD-t és az U.S.S.S.-t; közvetlen beosztottjai az U.S.S.S. Directorok."],
-  ["Secretary of Homeland Security", "Belbiztonsági miniszter", "Terrorveszélyek, nagy kaliberű szervezetek és egyéb kiemelt veszélyek feltárása; a védelmi miniszter helyettese."],
-  ["Secretary of Development", "Fejlődési és pénzügyi miniszter", "Az államkassza vezetése, támogatási döntések előkészítése és városi partnerségek ápolása."],
-  ["Secretary of Public Relations", "Kommunikációs miniszter", "Sajtótájékoztatók, újságcikkek, nyilvános hirdetések és önkormányzati kommunikáció koordinálása."],
-  ["Campaign Manager", "Kampánymenedzser", "Az elnöki kampány megtervezése, koordinálása, üzenetei, rendezvényei és stratégiai javaslatai."],
-  ["Secretary of Health", "Egészségügyi miniszter", "Az egészségügy korszerűsítése, folyamatok átvilágítása és fejlesztési javaslatok előkészítése."],
-  ["Secretary of Transportation", "Közlekedési miniszter", "Közlekedési projektek és fejlesztési javaslatok koordinálása a rendvédelemmel és városi szolgáltatókkal együttműködésben."],
-  ["U.S.S.S. Director", "U.S.S.S. műveleti parancsnok / oktatásvezető", "Az U.S.S.S. műveleti irányítása, az állomány koordinálása, a vizsgák és képzések vezetése, valamint a szolgálati fegyelem felügyelete."],
-];
-export const SUCCESSION_ORDER = [
-  [1, "President", "Elnök"],
-  [2, "Vice President", "Alelnök"],
-  [3, "Chief Of Staff", "Kabinettfőnök"],
-  [4, "Secretary of Defense", "Védelmi miniszter"],
-  [5, "Secretary of Homeland Security", "Belbiztonsági miniszter"],
-  [6, "Secretary of Development", "Fejlődési és pénzügyi miniszter"],
-  [7, "Secretary of Public Relations", "Kommunikációs miniszter"],
-  [8, "Campaign Manager", "Kampánymenedzser"],
-  [9, "Secretary of Health", "Egészségügyi miniszter"],
-  [10, "Secretary of Transportation", "Közlekedési miniszter"],
-];
+export const GOVERNMENT_HIERARCHY = RANKS.filter((r) => r.n <= 12).map((r) => [r.en, r.hu, r.d.join(" ")]);
+/* Az öröklési sorrend a ranglétrát követi: elnök, alelnök, kabinetfőnök, miniszterek. */
+export const SUCCESSION_ORDER = RANKS.filter((r) => r.v).map((r) => [r.n, r.en, r.hu]);
+
+/* Egyszeri frissítés a 2026. 12. 26-i ranglétrára: a rendszer által felvett, azóta kézzel nem módosított
+   tisztség- és öröklési bejegyzések újraépülnek, a régi, senki által nem viselt angol beosztásnevek kikerülnek a listából. */
+function applyRanks2026Patch() {
+  const key = NS + "ranks_2026_12_26";
+  if (read(key, false)) return;
+  write(KEYS.operations, read(KEYS.operations, []).filter((r) => !(["government", "succession"].includes(r.type) && r.createdBy === "Rendszer" && r.updatedAt === r.createdAt)));
+  write(NS + "government_hierarchy_seed_2026_09_02", false);
+  write(NS + "command_center_catalog_seed_2026_09_02", false);
+  const old = new Set(["President", "Vice President", "Chief Of Staff", "Secretary of Defense", "Secretary of Homeland Security", "Secretary of Development", "Secretary of Public Relations", "Campaign Manager", "Secretary of Health", "Secretary of Transportation", "Attorney General", "Judge", "Lawyer", "Jogász", "Administration", "U.S.S.S Director", "U.S.S.S Agent"]);
+  getPersonnel().forEach((p) => old.delete(p.position));
+  write(KEYS.positions, getPositionEntries().filter((p) => !old.has(p.name)));
+  write(key, true);
+}
 
 function applyGovernmentHierarchySeedPatch() {
   const patchKey = NS + "government_hierarchy_seed_2026_09_02";
@@ -1417,7 +1408,7 @@ function applyOperationNightfallSeedPatch() {
 }
 
 function applyCommandCenterSeedPatch() {
-  const patchKey = NS + "command_center_seed_2026_09_02";
+  const patchKey = NS + "command_center_seed_2026_12_26";
   if (read(patchKey, false)) return;
   const records = read(KEYS.operations, []);
   const existingProtectees = new Set(records.filter((record) => record.type === "protectees").map((record) => record.protectee));
@@ -1452,7 +1443,7 @@ function applyCommandCenterSeedPatch() {
 }
 
 function isProtectedGovernmentOfficial(position) {
-  return position === "President" || position === "Vice President" || position === "Chief Of Staff" || /^Secretary of /.test(position);
+  return !!rankOf(position)?.v;
 }
 
 function applyProtecteeScopePatch() {

@@ -1,10 +1,11 @@
 /* PRAETOR beépített parancsértelmezője: AI-kulcs nélkül, szabályok alapján érti a magyar kéréseket. */
-import { getPersonnel, allModulesFlat, moduleByCode, getTrainingPlans } from "../store.js?v=112";
-import { currentPath } from "../router.js?v=112";
-import { hely, plain, findPlace, loadGeo, ALIAS } from "../ops/geo.js?v=112";
-import { BEO } from "../ops/const.js?v=112";
-import * as M from "../ops/model.js?v=112";
-import { argus, openPlan, wiki } from "./engine.js?v=112";
+import { getPersonnel, allModulesFlat, moduleByCode, getTrainingPlans } from "../store.js?v=113";
+import { currentPath } from "../router.js?v=113";
+import { hely, plain, findPlace, loadGeo, ALIAS } from "../ops/geo.js?v=113";
+import { BEO } from "../ops/const.js?v=113";
+import * as M from "../ops/model.js?v=113";
+import { RANKS, rankInText, holders, describe } from "../rangok.js?v=113";
+import { argus, openPlan, wiki } from "./engine.js?v=113";
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const HO = ["januar", "februar", "marcius", "aprilis", "majus", "junius", "julius", "augusztus", "szeptember", "oktober", "november", "december"], NAP = ["vasarnap", "hetfo", "kedd", "szerda", "csutortok", "pentek", "szombat"];
@@ -60,6 +61,8 @@ async function think(t, { run }) {
   if (/keszenlet/.test(q) && /sso|kulonleges|emelt|azonnali|alap/.test(q) && !/mi |mennyi/.test(q)) return run("sso_kezeles", { lepes: "keszenlet", fokozat: /azonnali/.test(q) ? "AZONNALI" : /emelt|emeld/.test(q) ? "EMELT" : "NORMAL", indok: "" });
   if (/kikepzes|kepzes|oktatas|trening|gyakorlatot/.test(q) && (make || /holnap|pentek|szombat/.test(q)) && !/ki(nek)? kell/.test(q)) { const pl = places(t), min = +(q.match(/(\d{2,3}) perc/)?.[1] || 0) || (q.match(/(\d) oras/) ? +q.match(/(\d) oras/)[1] * 60 : undefined); const r = await run("kikepzes_letrehozas", cut({ modulok: modsOf(t), resztvevok: P.map((p) => p.usssId), nap: d.date, kezdes: d.time, perc: min, hely: pl.to })); return `Elkészült: ${r.cim}, ${r.nap} ${r.kezdes}. ${r.resztvevok.length} résztvevő, az oktató ${r.oktato || "még nincs kijelölve"}. A névsort a vizsgaeredmények alapján állítottam össze.`; }
   const V = M.leadersIn(t), n = headcount(q), pl = places(t), qo = q.replace(/(vedelmi|belbiztonsagi) (minisz|vezet)\w*/g, ""), ask = /^(ki|kik|mi|mit|mikor|hol|hany|mennyi|miert|hogy|hogyan|melyik|milyen|van e)\b/.test(q) || /\?\s*$/.test(t), NO = /nyisd|mutasd|ertekel|ellenoriz|javits|zard le|torold|utvonalat/.test(q);
+  if (/ranglet|hierarchi|rangsor/.test(q)) return `Az önkormányzat ranglétrája:\n${RANKS.map((r) => `${r.n}. ${r.hu}${holders(r, getPersonnel()).length === 1 ? ` – ${holders(r, getPersonnel())[0].name}` : ""}`).join("\n")}`;
+  { const r = rankInText(q); if (r && !make && (/feladat|dolga|mit csinal|felel\b|felelos|felettes|hataskor|jogkor/.test(q) || new RegExp(`^kik? (most |jelenleg )?(a|az) (jelenlegi |mostani )?${r.k}`).test(q))) return describe(r, getPersonnel()); }
   const guest = String(t).match(/védett személy(?:ek)?(?: legyen| lesz|:)?\s+(\p{Lu}[\p{L}.]+(?: \p{Lu}[\p{L}.]+)+)/u)?.[1]; if (guest && !V.some((v) => plain(v.name) === plain(guest)) && !P.some((p) => plain(guest).includes(plain(p.name)))) V.push({ name: guest, usssId: "" });
   let team = P.filter((p) => !V.some((v) => v.usssId === p.usssId)); if (!V.length && team.length === 1 && /vedett szemely|vedjuk|vedeni/.test(q)) { V.push({ name: team[0].name, usssId: team[0].usssId }); team = []; }
   const op = /konvoj|atszallit|biztosit|vedelem|vedelmet|kiseret|rendezveny|bevetes|akcio|utazas|utazik|latogat|beszed|sajtotajek|unnepseg/.test(qo), aboutOpen = plan && !make && !pl.from && /^(a|az) (konvoj|muvelet|cel|kezdes|kockazat)|^(konvoj|muvelet|cel|kezdes|kockazat)\w* (legyen|menjen|induljon)/.test(q);
@@ -86,7 +89,7 @@ async function think(t, { run }) {
   const role = BEO.find((b) => q.includes(plain(b).slice(0, Math.max(5, plain(b).length - 2)))); if (role && /ki (a|az|legyen|alkalmas|lenne)|kit |legjobb|alkalmas/.test(q)) { const r = await run("lekerdezes", { mit: "kinek_mi_valo", melyik: role }); return `${role} beosztásra a sorrend: ${r.sorrend.slice(0, 3).join("; ")}.`; }
   if (/ertekel|ellenoriz|mennyire jo|kesz van e|gyenge pont|velemeny/.test(q)) { if (!plan) return noPlan; const r = await run("ertekeles", { azonosito: plan.id }), b = r.tetelek.filter((x) => /^\[(hiba|figy)/.test(x)).map((x) => x.replace(/^\[\w+\] /, "")); return `${plan.name}: ${r.pontszam}/100, ${r.dontes.toLowerCase()}. ${b.length ? `Teendők: ${b.slice(0, 3).join(" ")} Ha azt mondod, javítsd, pótolom.` : "Nem találtam hiányt."}`; }
   if (P.length && !make) { const r = await run("lekerdezes", { mit: "szemely", melyik: P[0].usssId }); if (/nyisd|mutasd/.test(q)) await run("megnyitas", { oldal: "personnel", azonosito: P[0].usssId }); return `${r.nev}, ${r.beosztas}, ${r.usssId}. ${r.vizsgak} vizsga, átlag ${r.atlag}%.${r.sikertelen.length ? ` 80% alatt: ${r.sikertelen.map((c) => `${moduleByCode(c)?.name || c} (${r.eredmenyek[c]}%)`).join(", ")}.` : ""}${r.kituntetesek.length ? ` Kitüntetései: ${r.kituntetesek.join(", ")}.` : ""}`; }
-  if (/nyisd|mutasd|vigyel|menj a/.test(q)) { const o = [["terkep", "map"], ["muvelet", "command"], ["sso", "sso"], ["kulonleges", "sso"], ["allomany", "personnel"], ["nevsor", "personnel"], ["matrix", "matrix"], ["kikepzes", "plans"], ["jegyzokonyv", "protocols"], ["felvetel", "recruitment"], ["admin", "admin"], ["vezerlo", "dashboard"], ["helyszin", "locations"]].find(([k]) => q.includes(k)), pl = places(t); if (pl.to && openPlan()) return run("megnyitas", { terkepen: pl.to }); if (o) return run("megnyitas", { oldal: o[1] }); }
+  if (/nyisd|mutasd|vigyel|menj a/.test(q)) { const o = [["terkep", "map"], ["muvelet", "command"], ["sso", "sso"], ["kulonleges", "sso"], ["allomany", "personnel"], ["nevsor", "personnel"], ["ranglet", "rangletra"], ["matrix", "matrix"], ["kikepzes", "plans"], ["jegyzokonyv", "protocols"], ["felvetel", "recruitment"], ["admin", "admin"], ["vezerlo", "dashboard"], ["helyszin", "locations"]].find(([k]) => q.includes(k)), pl = places(t); if (pl.to && openPlan()) return run("megnyitas", { terkepen: pl.to }); if (o) return run("megnyitas", { oldal: o[1] }); }
   if (/kijelzo|ird ki|tablara/.test(q)) { if (/alap|vissza/.test(q)) return run("kijelzo", { hol: "alap" }); const m = String(t).match(/:\s*(.+)$/); if (m) return run("kijelzo", { hol: "kozep", szoveg: m[1] }); return "Mit írjak ki? Például: írd ki: Eligazítás 20 órakor."; }
   if (/helyzet|jelents|mi ujsag|allapot|osszefoglal/.test(q)) { const all = M.plans(), l = all.filter((p) => p.status === "ELO"), n = all.filter((p) => p.status === "TERV"), tr = getTrainingPlans().filter((x) => x.status === "TERVEZETT"); return `${l.length ? l.map((p) => `Él: ${p.name}, fázis: ${p.phases[p.phase]?.text}. ${M.liveCheck(p).map((a) => a.text).join(" ") || "Nincs riasztás."}`).join(" ") : "Nincs élő művelet."} ${n.length} terv és ${tr.length} kiképzés van előkészítve. Az állomány ${getPersonnel().length} fő.`; }
   if (/hany (ember|fo)|letszam/.test(q)) return `Az állomány ${getPersonnel().length} fő.`;

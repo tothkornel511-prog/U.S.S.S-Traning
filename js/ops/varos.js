@@ -1,10 +1,10 @@
 /* A valódi város: a játékban felmért és lefényképezett 200 × 200 méteres részek.
    Részenként egy háló (.bin) és ugyanaz a textúra három méretben (az újrafotózott részeknél négyben); mindig csak a közeli rész töltődik be élesen. */
-import { COMMON } from "./city.js?v=112";
-import { real } from "./geo.js?v=112";
-import { CAL } from "./const.js?v=112";
+import { COMMON } from "./city.js?v=113";
+import { real } from "./geo.js?v=113";
+import { CAL } from "./const.js?v=113";
 
-const base = new URL("../../assets/maps/varos/", import.meta.url), V = "?v=112";
+const base = new URL("../../assets/maps/varos/", import.meta.url), V = "?v=113";
 const F = (n) => (Number.isInteger(n) ? n + ".0" : String(n));
 const VS = `#version 300 es
 precision highp float;layout(location=0)in vec4 p;layout(location=1)in vec2 t;uniform mat4 m;uniform vec2 c;out vec2 v;out vec3 P;out float mh;void main(){v=t;mh=p.z*.01+200.;P=vec3(c+p.xy*.01,max(mh,-.3));gl_Position=m*vec4(P,1.);}`;

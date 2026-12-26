@@ -7,10 +7,10 @@ import {
   createOperationRecord,
   updateOperationRecord,
   archiveOperationRecord,
-} from "../store.js?v=112";
-import { actorLabel, hasRole } from "../auth.js?v=112";
-import { esc, fmtDate, toast, openModal, closeModal, applyBranding } from "../utils.js?v=112";
-import { navigate } from "../router.js?v=112";
+} from "../store.js?v=113";
+import { actorLabel, hasRole } from "../auth.js?v=113";
+import { esc, fmtDate, toast, openModal, closeModal, applyBranding } from "../utils.js?v=113";
+import { navigate } from "../router.js?v=113";
 
 const STATUS = ["OPEN", "IN REVIEW", "APPROVED", "REJECTED", "COMPLETED"];
 const PRIORITIES = ["LOW", "NORMAL", "HIGH", "CRITICAL"];

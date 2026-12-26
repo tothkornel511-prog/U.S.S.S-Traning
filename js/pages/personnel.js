@@ -1,7 +1,7 @@
-import { getPersonnel, upsertPerson, deletePerson, readinessPercent, ref, probationInfo, getPositions, sortByRank, MAX_PHOTO_BYTES } from "../store.js?v=112";
-import { hasRole, actorLabel } from "../auth.js?v=112";
-import { esc, avatarContent, toast, openModal, closeModal } from "../utils.js?v=112";
-import { navigate } from "../router.js?v=112";
+import { getPersonnel, upsertPerson, deletePerson, readinessPercent, ref, probationInfo, getPositions, sortByRank, MAX_PHOTO_BYTES } from "../store.js?v=113";
+import { hasRole, actorLabel } from "../auth.js?v=113";
+import { esc, avatarContent, toast, openModal, closeModal } from "../utils.js?v=113";
+import { navigate } from "../router.js?v=113";
 
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {

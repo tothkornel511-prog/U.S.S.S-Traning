@@ -1,10 +1,10 @@
 /* Műveletek adatmodellje: tervek, élő vezetés, egységek, parancsok, napló, értékelés, tervkészítés.
    Mind a kezelőfelület, mind az AI-parancsnok ezeken a függvényeken keresztül dolgozik. */
-import { readDoc, writeDoc, newId, getPersonnel, getLocations, createTrainingPlan, getTrainingPlans, moduleByCode, getInstructors, getModuleInstructor, logAudit, THEORY_PASS_THRESHOLD } from "../store.js?v=112";
-import { actorLabel, currentSession } from "../auth.js?v=112";
-import { AUTO, KSAB, UTV, JEL } from "./const.js?v=112";
-import "./hq.js?v=112";
-import { hely, ownPlaces, route, twoRoutes, lineLength, dist, fmtDist, fmtTime, nearestHospital, nearestPlace, heightAt, circle, findPlace, fromPct, plain, roads, szektor } from "./geo.js?v=112";
+import { readDoc, writeDoc, newId, getPersonnel, getLocations, createTrainingPlan, getTrainingPlans, moduleByCode, getInstructors, getModuleInstructor, logAudit, THEORY_PASS_THRESHOLD } from "../store.js?v=113";
+import { actorLabel, currentSession } from "../auth.js?v=113";
+import { AUTO, KSAB, UTV, JEL } from "./const.js?v=113";
+import "./hq.js?v=113";
+import { hely, ownPlaces, route, twoRoutes, lineLength, dist, fmtDist, fmtTime, nearestHospital, nearestPlace, heightAt, circle, findPlace, fromPct, plain, roads, szektor } from "./geo.js?v=113";
 
 export const KINDS = { konvoj: "Konvoj, átszállítás", rendezveny: "Rendezvénybiztosítás", objektum: "Objektumvédelem", sso: "SSO különleges művelet", gyakorlat: "Kiképzési gyakorlat", egyeb: "Más művelet" };
 export const kindOf = (p) => p.kindName || KINDS[p.kind] || "Művelet";
@@ -58,10 +58,10 @@ export const place = (t) => findPlace(t, siteLocations());
 /* ---- állomány: ki mire alkalmas ---- */
 const NEED = { Sofőr: ["B1", "B2", "C", "A"], "CAT-ügynök": ["F2", "D", "F", "G2"], Mesterlövész: ["F1", "F3", "F"], Mentőtiszt: ["GSD2", "GSD3", "GSD1", "E"], Híradós: ["K", "L"], "Személyi védő": ["G2", "F", "O", "A", "G1"], Megfigyelő: ["K", "L", "A"], Műveletvezető: ["R", "K", "L"], Műszakvezető: ["R", "K", "A"], "Védelmi vezető": ["O", "A", "R"], "Előkészítő ügynök": ["O", "A", "R"], Hírszerző: ["P", "L", "K"], "Rendőrségi összekötő": ["M", "K"], Őrhely: ["A", "G1"] };
 const LEAD = { "Műveleti parancsnok": 40, "State Special Operations / Secretary of Homeland Security": 45 };
-const VIP = ["Elnök", "Alelnök"], SKIP = /karbantartó|nyomdai|személyi edző/i;
+const VIP = ["Elnök", "Alelnök"], SKIP = /karbantartó|nyomdai|személyi edző|főügyész|^bíró|ügyvéd|jogász|adminisztrátor|attorney|^judge|^lawyer|^administration/i;
 /* Vezetők, akiket védünk: magától nem osztja be őket ügynöknek. Az SSO vezetője kivétel, ő ügynök is. */
 export const isLeader = (p) => VIP.includes(p.position) || (/miniszter|államtitkár|kabinet|kampány|LSNTA|president|secretary|chief of staff/i.test(p.position || "") && !/special operations/i.test(p.position || ""));
-const OFFICES = [["alelnok", "Alelnök", /^(alelnök|vice president)/i], ["elnok", "Elnök", /^(elnök|president)/i], ["kabinet+fonok", "Kabinetfőnök", /kabinett?főnök|chief of staff/i], ["(belbiztonsagi|belugy)", "Belbiztonsági miniszter", /homeland|belbiztonsági/i], ["(vedelmi minisz|honvedelmi|hadugy)", "Védelmi miniszter", /secretary of defense|^védelmi miniszter/i], ["(penzugy|fejlodesi|gazdasagi minisz)", "Fejlődési és pénzügyi miniszter", /development|pénzügyi/i], ["(kommunikacios|sajtominisz)", "Kommunikációs miniszter", /public relations|kommunikációs/i], ["egeszsegugyi? allamtitkar", "Egészségügyi államtitkár", /egészségügyi államtitkár/i], ["egeszsegugyi? ?minisz", "Egészségügyi miniszter", /secretary of health|egészségügyi miniszter/i], ["kozlekedesi", "Közlekedési miniszter", /transportation|közlekedési/i], ["kampanymenedzser", "Kampánymenedzser", /kampánymenedzser|campaign/i], ["lsnta", "LSNTA vezetője", /LSNTA/i]];
+const OFFICES = [["alelnok", "Alelnök", /^(alelnök|vice president)/i], ["elnok", "Elnök", /^(elnök|president)/i], ["kabinet+fonok", "Kabinetfőnök", /kabinett?főnök|chief of staff/i], ["(belbiztonsagi|belugy)", "Belbiztonsági miniszter", /homeland|belbiztonsági/i], ["(vedelmi minisz|honvedelmi|hadugy)", "Védelmi miniszter", /secretary of defense|^védelmi miniszter/i], ["igazsagugyi? ?minisz", "Igazságügyi miniszter", /secretary of justice|igazságügyi/i], ["(penzugy|gazdasagi (es penzugyi )?minisz)", "Gazdasági és pénzügyi miniszter", /treasury|pénzügyi/i], ["(kommunikacios|sajtominisz)", "Kommunikációs miniszter", /communications|public relations|kommunikációs/i], ["egeszsegugyi? allamtitkar", "Egészségügyi államtitkár", /egészségügyi államtitkár/i], ["egeszsegugyi? ?minisz", "Egészségügyi miniszter", /secretary of health|egészségügyi miniszter/i], ["(kozlekedesi|fejlesztesi) (es fejlesztesi )?minisz", "Közlekedési és fejlesztési miniszter", /secretary of (development|transportation)|közlekedési|fejlesztési/i], ["kampanymenedzser", "Kampánymenedzser", /kampánymenedzser|campaign/i], ["lsnta", "LSNTA vezetője", /LSNTA/i]];
 /* Védett személyek kiolvasása szabad szövegből: tisztség ("védelmi miniszter"), "minden miniszter" vagy az állomány vezetőinek neve. */
 export function leadersIn(text) {
   const q = ` ${plain(text)} `, P = getPersonnel(), out = [], add = (x) => { if (!out.some((o) => (x.usssId ? o.usssId === x.usssId : plain(o.name) === plain(x.name)))) out.push(x); };
