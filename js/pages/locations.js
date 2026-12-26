@@ -1,8 +1,8 @@
-import { getLocations, getLocation, upsertLocation, deleteLocation, ref, mapById } from "../store.js?v=111";
-import { hasRole, actorLabel } from "../auth.js?v=111";
-import { esc, fmtDateTime, toast, openModal, closeModal } from "../utils.js?v=111";
-import { navigate } from "../router.js?v=111";
-import { createPanZoomMap } from "../mapview.js?v=111";
+import { getLocations, getLocation, upsertLocation, deleteLocation, ref, mapById } from "../store.js?v=112";
+import { hasRole, actorLabel } from "../auth.js?v=112";
+import { esc, fmtDateTime, toast, openModal, closeModal } from "../utils.js?v=112";
+import { navigate } from "../router.js?v=112";
+import { createPanZoomMap } from "../mapview.js?v=112";
 
 export function renderLocationsList(container) {
   const canEdit = hasRole("TRAINING");

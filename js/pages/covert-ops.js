@@ -5,10 +5,10 @@ import {
   isImageAttachment, formatFileSize, ATTACHMENT_MAX_UPLOAD_BYTES,
   addSubject, removeSubject,
   CO_STATUSES, CO_CLOSED_STATUSES,
-} from "../store.js?v=111";
-import { hasRole, actorLabel } from "../auth.js?v=111";
-import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal, applyBranding, previewAttachment, uploadFileToGitHub } from "../utils.js?v=111";
-import { navigate } from "../router.js?v=111";
+} from "../store.js?v=112";
+import { hasRole, actorLabel } from "../auth.js?v=112";
+import { esc, fmtDate, fmtDateTime, toast, openModal, closeModal, applyBranding, previewAttachment, uploadFileToGitHub } from "../utils.js?v=112";
+import { navigate } from "../router.js?v=112";
 
 const CLASS_BADGE = { "Bizalmas": "gray", "Titkos": "yellow", "Szigorúan titkos": "red" };
 const STATUS_BADGE = (status) => {

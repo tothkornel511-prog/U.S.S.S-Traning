@@ -1,10 +1,10 @@
 /* Műveletek adatmodellje: tervek, élő vezetés, egységek, parancsok, napló, értékelés, tervkészítés.
    Mind a kezelőfelület, mind az AI-parancsnok ezeken a függvényeken keresztül dolgozik. */
-import { readDoc, writeDoc, newId, getPersonnel, getLocations, createTrainingPlan, getTrainingPlans, moduleByCode, getInstructors, getModuleInstructor, logAudit, THEORY_PASS_THRESHOLD } from "../store.js?v=111";
-import { actorLabel, currentSession } from "../auth.js?v=111";
-import { AUTO, KSAB, UTV, JEL } from "./const.js?v=111";
-import "./hq.js?v=111";
-import { hely, ownPlaces, route, twoRoutes, lineLength, dist, fmtDist, fmtTime, nearestHospital, nearestPlace, heightAt, circle, findPlace, fromPct, plain, roads } from "./geo.js?v=111";
+import { readDoc, writeDoc, newId, getPersonnel, getLocations, createTrainingPlan, getTrainingPlans, moduleByCode, getInstructors, getModuleInstructor, logAudit, THEORY_PASS_THRESHOLD } from "../store.js?v=112";
+import { actorLabel, currentSession } from "../auth.js?v=112";
+import { AUTO, KSAB, UTV, JEL } from "./const.js?v=112";
+import "./hq.js?v=112";
+import { hely, ownPlaces, route, twoRoutes, lineLength, dist, fmtDist, fmtTime, nearestHospital, nearestPlace, heightAt, circle, findPlace, fromPct, plain, roads, szektor } from "./geo.js?v=112";
 
 export const KINDS = { konvoj: "Konvoj, átszállítás", rendezveny: "Rendezvénybiztosítás", objektum: "Objektumvédelem", sso: "SSO különleges művelet", gyakorlat: "Kiképzési gyakorlat", egyeb: "Más művelet" };
 export const kindOf = (p) => p.kindName || KINDS[p.kind] || "Művelet";
@@ -22,7 +22,7 @@ export const clock = (min) => (min < 0 ? "−" : "+") + `${String(Math.floor(Mat
 export const plans = () => readDoc("op_plans", []);
 export const getPlan = (id) => plans().find((p) => p.id === id) || null;
 export function savePlan(p, delay) { p.updatedAt = now(); const l = plans(), i = l.findIndex((x) => x.id === p.id); if (i >= 0) l[i] = p; else l.unshift(p); writeDoc("op_plans", l, delay); return p; }
-export function deletePlan(id) { const p = getPlan(id); writeDoc("op_plans", plans().filter((x) => x.id !== id)); for (const d of ["op_units", "op_orders", "op_log"]) writeDoc(d, readDoc(d, []).filter((x) => x.plan !== id)); logAudit(actorLabel(), "Művelet törölve", p ? `${p.id} – ${p.name}` : id); }
+export function deletePlan(id) { const p = getPlan(id); if (p?.kepek?.length) { const u = new Set([...plans().filter((x) => x.id !== id), ...templates()].flatMap((x) => (x.kepek || []).map((k) => k.id))); writeDoc("op_kepek", readDoc("op_kepek", []).filter((k) => u.has(k.id) || !p.kepek.some((q) => q.id === k.id))); } writeDoc("op_plans", plans().filter((x) => x.id !== id)); for (const d of ["op_units", "op_orders", "op_log"]) writeDoc(d, readDoc(d, []).filter((x) => x.plan !== id)); logAudit(actorLabel(), "Művelet törölve", p ? `${p.id} – ${p.name}` : id); }
 export const log = (id) => readDoc("op_log", []).filter((x) => x.plan === id);
 export function note(id, text, kind = "info") { writeDoc("op_log", [{ id: newId("N") + Date.now().toString(36), plan: id, at: now(), by: currentSession()?.name || "Rendszer", text, kind }, ...readDoc("op_log", [])].slice(0, 2000)); }
 export const units = (id) => readDoc("op_units", []).filter((x) => x.plan === id);
@@ -44,7 +44,11 @@ export function blank(name, kind = "konvoj") {
 export const cars = (l) => l.map((t) => ({ id: newId("J"), t, name: AUTO[t][0], plate: "", seats: AUTO[t][1].map(() => "") }));
 export const shape = (k, t, pts, n, x) => ({ id: newId("R"), k, t, n: n || "", c: t && UTV[t] ? UTV[t][1] : "#d2ae52", pts, own: "", ...x });
 export const person = (p, id) => p.people.find((x) => x.id === id);
-export const who = (p, id) => { const x = person(p, id); return x ? (x.call ? `${x.name} (${x.call})` : x.name) : ""; };
+/* Rajz felelőse lehet egy ember vagy egy egész csapat („T:Alfa”). */
+export const teams = (p) => [...new Set(p.people.map((x) => (x.team || "").trim()).filter(Boolean))].sort();
+/* A rajz csak a megadott fázisokban látszik; ha nincs megadva egy sem, akkor végig. */
+export const inPhase = (p, r, fz) => { if (!fz || !r.fz?.length) return true; const l = r.fz.filter((i) => p.phases.some((f) => f.id === i)); return !l.length || l.includes(fz); };
+export const who = (p, id) => { if (String(id || "").startsWith("T:")) return `${id.slice(2)} csapat`; const x = person(p, id); return x ? (x.call ? `${x.name} (${x.call})` : x.name) : ""; };
 export const mainRoute = (p) => p.draw.find((r) => r.id === p.convoy.route && r.k === "ut") || p.draw.find((r) => r.k === "ut" && r.t === "fo");
 export const travel = (m, kmh) => m / (Math.max(5, kmh) / 3.6);
 export const siteLocations = () => ownPlaces().map((l) => ({ name: l.name, p: l.p })).concat(siteOnly());
@@ -267,7 +271,8 @@ export function briefing(p) {
   const te = p.people.filter((x) => !x.vip); if (te.length) T.push(`## 👥 Beosztás\n${te.map((x) => `**${who(p, x.id)}** – ${x.role}${x.weapon ? `, ${x.weapon}` : ""}\n${x.task || "Nincs feladat megadva."}`).join("\n")}`);
   if (p.phases.length) T.push(`## ⏱️ Fázisok\n${p.phases.map((f) => `**H${clock(f.at)}** ${f.text}`).join("\n")}`);
   if (b.length) T.push(`## 🛣️ Útvonalak\n${b.map((r) => `**${UTV[r.t]?.[0] || "Útvonal"}:** ${r.n || ""} (${fmtDist(lineLength(r.pts))}, ${fmtTime(travel(lineLength(r.pts), p.convoy.speed))})`).join("\n")}`);
-  if (j.length) T.push(`## 📍 Pontok\n${j.map((r) => `**${r.n || JEL[r.t]?.[0]}** – ${nearestPlace(r.pts[0]).name} közelében`).join("\n")}`);
+  if (j.length) T.push(`## 📍 Pontok\n${j.map((r) => `**${r.n || JEL[r.t]?.[0]}** – ${nearestPlace(r.pts[0]).name} közelében${szektor(r.pts[0]) ? `, ${szektor(r.pts[0])} szektor` : ""}${r.own ? `, felelős: ${who(p, r.own)}` : ""}`).join("\n")}`);
+  { const z = p.draw.filter((d) => (d.k === "zona" || d.k === "kor") && (d.n || d.own)); if (z.length) T.push(`## 🗺️ Területek\n${z.map((r) => { const c = r.k === "kor" ? r.pts[0] : [r.pts.reduce((a, q) => a + q[0], 0) / r.pts.length, r.pts.reduce((a, q) => a + q[1], 0) / r.pts.length], f = (r.fz || []).map((i) => p.phases.find((x) => x.id === i)?.text).filter(Boolean); return `**${r.n || (r.k === "kor" ? "Kör" : "Zóna")}** – ${szektor(c) ? `${szektor(c)} szektor` : nearestPlace(c).name}${r.own ? `, felelős: ${who(p, r.own)}` : ""}${f.length ? `. Csak ekkor: ${f.join(", ")}` : ""}`; }).join("\n")}`); }
   if (m && p.convoy.cars.length) T.push(`## 🚘 Konvoj (${p.convoy.speed} km/h, ${p.convoy.gap} m követés)\n${p.convoy.cars.map((c, i) => `**${i + 1}. ${c.name}**${c.plate ? ` (${c.plate})` : ""}: ${c.seats.map((s, k) => (s ? `${AUTO[c.t][1][k]}: ${who(p, s)}` : "")).filter(Boolean).join(", ") || "nincs beosztva"}`).join("\n")}`);
   if (p.conting.length) T.push(`## ⚠️ Tartaléktervek\n${p.conting.map((c) => `**${c.case}:** ${c.action}`).join("\n")}`); if (p.notes) T.push(`## 📝 Megjegyzés\n${p.notes}`);
   return split(T);

@@ -179,6 +179,7 @@ const DOCS = {
   next_investigation_seq: { r: ["investigations"], w: 2 },
   investigation_categories: { r: ["investigations"], w: 2 },
   op_plans: { r: ["command", "sso"], w: 2 },
+  op_kepek: { r: ["command", "sso"], w: 2 },
   op_hq: { r: "*", w: 2 },
   op_places: { r: "*", w: 2 },
   op_templates: { r: ["command", "sso"], w: 2 },
